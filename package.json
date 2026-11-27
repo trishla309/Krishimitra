@@ -1,0 +1,42 @@
+{
+  "name": "krishimitra",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
+    "start": "next start",
+    "test:db": "node tests/test-connection.js",
+    "test:auth": "node tests/test-auth.js",
+    "test:farm": "node tests/test-farm-profile.js",
+    "test:i18n": "node tests/test-multilingual.js",
+    "test:mandi": "node tests/test-mandi-prices.js",
+    "test:trends": "node tests/test-mandi-trends.js",
+    "test:crops": "node tests/test-crop-suggestions.js",
+    "test:prediction": "node tests/test-price-prediction.js",
+    "test:nearby": "node tests/test-nearby-mandis.js",
+    "test:admin": "node tests/test-admin.js",
+    "test:audit": "node tests/test-e2e-audit.js",
+    "test:punjab": "node tests/test-punjab-farmer-e2e.js",
+    "test:doctor": "node tests/test-crop-doctor.js",
+    "admin:promote": "node scripts/promote-admin.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.3.4",
+    "autoprefixer": "^10.6.2",
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.9",
+    "jose": "^6.2.15",
+    "leaflet": "^1.9.4",
+    "mongoose": "^9.11.4",
+    "next": "^16.4.6",
+    "postcss": "^8.5.32",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.10.1",
+    "tailwindcss": "^4.3.4"
+  }
+}
