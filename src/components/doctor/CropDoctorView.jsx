@@ -45,7 +45,7 @@ async function compressImageToDataUrl(file, maxDimension = 1200, quality = 0.85)
 }
 
 export default function CropDoctorView({ user, farmProfile }) {
-  const { t, language } = useTranslation();
+  const { t, language, translateCropName, translateStateName } = useTranslation();
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
 
@@ -247,11 +247,11 @@ export default function CropDoctorView({ user, farmProfile }) {
             ← {t('common.backToDashboard')}
           </Link>
           <span className="hidden sm:inline text-neutral-400">•</span>
-          <span className="hidden sm:inline">Home</span>
+          <span className="hidden sm:inline">{t('doctor.breadcrumbHome')}</span>
           <span className="hidden sm:inline text-neutral-400">/</span>
-          <span className="hidden sm:inline">Agriculture</span>
+          <span className="hidden sm:inline">{t('doctor.breadcrumbAgri')}</span>
           <span className="hidden sm:inline text-neutral-400">/</span>
-          <span className="font-semibold text-[#1F2A20]">Crop Photo Check &amp; Agronomic Doctor</span>
+          <span className="font-semibold text-[#1F2A20]">{t('doctor.breadcrumbDoctor')}</span>
         </div>
       </div>
 
@@ -260,17 +260,17 @@ export default function CropDoctorView({ user, farmProfile }) {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2A20]">
-              AI Crop Photo Check &amp; Plant Doctor
+              {t('doctor.heroTitle')}
             </h1>
             <p className="text-xs sm:text-sm text-[#5B6C5D] mt-1">
-              Field photograph diagnostic engine with 3-tier confidence routing, ICAR/PAU treatments, and Pre-Harvest residue safety locks.
+              {t('doctor.heroSubtitle')}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold shadow-2xs flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              Multimodal Vision AI Active
+              {t('doctor.aiActiveBadge')}
             </span>
           </div>
         </div>
@@ -280,10 +280,10 @@ export default function CropDoctorView({ user, farmProfile }) {
       <div className="rounded-2xl bg-white border border-[#E0DDD0] p-6 sm:p-8 shadow-xs space-y-6">
         <div>
           <h2 className="text-xl font-bold text-[#1F2A20]">
-            Photo Diagnosis &amp; Agronomic Parameters
+            {t('doctor.sectionTitle')}
           </h2>
           <p className="text-xs text-[#5B6C5D] mt-0.5">
-            Provide optional crop stage and field context to significantly sharpen diagnosis accuracy.
+            {t('doctor.sectionSubtitle')}
           </p>
         </div>
 
@@ -292,60 +292,53 @@ export default function CropDoctorView({ user, farmProfile }) {
           {/* Crop Selection */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-[#1F2A20]">
-              Select crop <span className="text-[#5B6C5D] font-normal">(recommended)</span>
+              {t('doctor.selectCrop')} <span className="text-[#5B6C5D] font-normal">{t('doctor.recommendedOpt')}</span>
             </label>
             <select
               value={selectedCrop}
               onChange={(e) => setSelectedCrop(e.target.value)}
               className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E0DDD0] bg-[#FAF9F3] text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A]"
             >
-              <option value="Auto">Auto (let AI identify from photo)</option>
-              <option value="Wheat">Wheat (गेंहू / ਕਣਕ)</option>
-              <option value="Paddy">Paddy / Rice (धान / ਝੋਨਾ)</option>
-              <option value="Potato">Potato (आलू / ਆਲੂ)</option>
-              <option value="Tomato">Tomato (टमाटर / ਟਮਾਟਰ)</option>
-              <option value="Mustard">Mustard (सरसों / ਸਰ੍ਹੋਂ)</option>
-              <option value="Cotton">Cotton (कपास / ਨਰਮਾ)</option>
-              <option value="Maize">Maize (मक्का / ਮੱਕੀ)</option>
-              <option value="Chilli">Chilli (मिर्च / ਮਿਰਚ)</option>
-              <option value="Gram">Gram / Chickpea (चना / ਛੋਲੇ)</option>
+              <option value="Auto">{t('doctor.autoOption')}</option>
+              {['Wheat', 'Paddy', 'Potato', 'Tomato', 'Mustard', 'Cotton', 'Maize', 'Chilli', 'Gram'].map((c) => (
+                <option key={c} value={c}>
+                  {translateCropName(c)}
+                </option>
+              ))}
             </select>
           </div>
 
           {/* Plant Part */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-[#1F2A20]">
-              Plant part <span className="text-[#5B6C5D] font-normal">(optional)</span>
+              {t('doctor.plantPart')} <span className="text-[#5B6C5D] font-normal">{t('doctor.optionalOpt')}</span>
             </label>
             <select
               value={selectedPart}
               onChange={(e) => setSelectedPart(e.target.value)}
               className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E0DDD0] bg-[#FAF9F3] text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A]"
             >
-              <option value="Leaf">Leaf (पत्ती / ਪੱਤਾ)</option>
-              <option value="Stem">Stem / Stalk (तना / ਤਣਾ)</option>
-              <option value="Root">Root / Collar (जड़ / ਜੜ੍ਹ)</option>
-              <option value="Fruit">Fruit / Pod (फल / ਫ਼ਲ)</option>
-              <option value="Earhead">Ear head / Panicle (बाली / ਸਿੱਟਾ)</option>
+              {['Leaf', 'Stem', 'Root', 'Fruit', 'Earhead'].map((p) => (
+                <option key={p} value={p}>
+                  {t(`doctor.parts.${p}`)}
+                </option>
+              ))}
             </select>
           </div>
 
           {/* Region */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[#1F2A20]">Region</label>
+            <label className="block text-xs font-bold text-[#1F2A20]">{t('doctor.region')}</label>
             <select
               value={selectedRegion}
               onChange={(e) => setSelectedRegion(e.target.value)}
               className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E0DDD0] bg-[#FAF9F3] text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A]"
             >
-              <option value="Punjab">Punjab</option>
-              <option value="Haryana">Haryana</option>
-              <option value="Uttar Pradesh">Uttar Pradesh</option>
-              <option value="Rajasthan">Rajasthan</option>
-              <option value="Madhya Pradesh">Madhya Pradesh</option>
-              <option value="Gujarat">Gujarat</option>
-              <option value="Maharashtra">Maharashtra</option>
-              <option value="All India">All India</option>
+              {['Punjab', 'Haryana', 'Uttar Pradesh', 'Rajasthan', 'Madhya Pradesh', 'Gujarat', 'Maharashtra', 'All India'].map((r) => (
+                <option key={r} value={r}>
+                  {translateStateName(r)}
+                </option>
+              ))}
             </select>
           </div>
         </div>
@@ -354,42 +347,42 @@ export default function CropDoctorView({ user, farmProfile }) {
         <div className="p-4 rounded-xl bg-[#FAF9F3] border border-[#E0DDD0] space-y-3.5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold text-[#1F2A20] uppercase tracking-wider flex items-center gap-1.5">
-              <span>🌾</span> Field Context Quick-Selectors
+              <span>🌾</span> {t('doctor.contextHeader')}
             </span>
-            <span className="text-[11px] text-[#5B6C5D]">Feeds directly into Vision Reasoning</span>
+            <span className="text-[11px] text-[#5B6C5D]">{t('doctor.contextSub')}</span>
           </div>
 
           {/* Context 1: Crop Growth Stage */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#39473A] block">
-              1. Growth Stage of the Crop:
+              {t('doctor.growthStageLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
               {[
-                'Seedling / Emergence',
-                'Growing / Tillering',
-                'Flowering / Heading',
-                'Grain Fill / Pod Formation',
-                'Ready for Harvest / Mature',
+                { val: 'Seedling / Emergence', key: 'seedling' },
+                { val: 'Growing / Tillering', key: 'growing' },
+                { val: 'Flowering / Heading', key: 'flowering' },
+                { val: 'Grain Fill / Pod Formation', key: 'grainFill' },
+                { val: 'Ready for Harvest / Mature', key: 'harvest' },
               ].map((stage) => (
                 <button
-                  key={stage}
+                  key={stage.val}
                   type="button"
-                  onClick={() => setCropStage(stage)}
+                  onClick={() => setCropStage(stage.val)}
                   className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
-                    cropStage === stage
+                    cropStage === stage.val
                       ? 'bg-[#245A3A] text-white border-[#245A3A] shadow-2xs font-semibold'
                       : 'bg-white border-[#E0DDD0] text-[#39473A] hover:bg-white/80'
                   }`}
                 >
-                  {stage === 'Ready for Harvest / Mature' ? '🛑 ' : ''}
-                  {stage}
+                  {stage.val === 'Ready for Harvest / Mature' ? '🛑 ' : ''}
+                  {t(`doctor.stages.${stage.key}`)}
                 </button>
               ))}
             </div>
             {cropStage === 'Ready for Harvest / Mature' && (
               <p className="text-[11px] text-amber-800 font-semibold mt-1">
-                ⚠️ Harvest-stage safety mode activated: Foliar chemicals will be withheld to prevent residue hazard.
+                {t('doctor.harvestSafetyWarn')}
               </p>
             )}
           </div>
@@ -397,25 +390,25 @@ export default function CropDoctorView({ user, farmProfile }) {
           {/* Context 2: Field Spread Pattern */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#39473A] block">
-              2. Field Spread Pattern:
+              {t('doctor.spreadPatternLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
               {[
-                'Single plant / Isolated',
-                'Patches / Localized spots',
-                'Whole field / Widespread',
+                { val: 'Single plant / Isolated', key: 'single' },
+                { val: 'Patches / Localized spots', key: 'patches' },
+                { val: 'Whole field / Widespread', key: 'whole' },
               ].map((spread) => (
                 <button
-                  key={spread}
+                  key={spread.val}
                   type="button"
-                  onClick={() => setSpreadPattern(spread)}
+                  onClick={() => setSpreadPattern(spread.val)}
                   className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
-                    spreadPattern === spread
+                    spreadPattern === spread.val
                       ? 'bg-[#245A3A] text-white border-[#245A3A] shadow-2xs font-semibold'
                       : 'bg-white border-[#E0DDD0] text-[#39473A] hover:bg-white/80'
                   }`}
                 >
-                  {spread}
+                  {t(`doctor.spreads.${spread.key}`)}
                 </button>
               ))}
             </div>
@@ -424,27 +417,27 @@ export default function CropDoctorView({ user, farmProfile }) {
           {/* Context 3: Recent Weather / Field Event */}
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-[#39473A] block">
-              3. Recent Weather or Field Event:
+              {t('doctor.weatherEventLabel')}
             </label>
             <div className="flex flex-wrap gap-2">
               {[
-                'Normal / Dry',
-                'Recent Rain / High Dew',
-                'Hail / Strong Winds',
-                'Recently Sprayed Fertilizers/Chemicals',
+                { val: 'Normal / Dry', key: 'dry' },
+                { val: 'Recent Rain / High Dew', key: 'rain' },
+                { val: 'Hail / Strong Winds', key: 'hail' },
+                { val: 'Recently Sprayed Fertilizers/Chemicals', key: 'sprayed' },
               ].map((weather) => (
                 <button
-                  key={weather}
+                  key={weather.val}
                   type="button"
-                  onClick={() => setRecentWeather(weather)}
+                  onClick={() => setRecentWeather(weather.val)}
                   className={`text-xs px-3 py-1.5 rounded-lg border font-medium transition-all ${
-                    recentWeather === weather
+                    recentWeather === weather.val
                       ? 'bg-[#245A3A] text-white border-[#245A3A] shadow-2xs font-semibold'
                       : 'bg-white border-[#E0DDD0] text-[#39473A] hover:bg-white/80'
                   }`}
                 >
-                  {weather === 'Hail / Strong Winds' ? '💨 ' : ''}
-                  {weather}
+                  {weather.val === 'Hail / Strong Winds' ? '💨 ' : ''}
+                  {t(`doctor.weathers.${weather.key}`)}
                 </button>
               ))}
             </div>
@@ -483,7 +476,7 @@ export default function CropDoctorView({ user, farmProfile }) {
                   <img src={imagePreview} alt="Crop sample preview" className="w-full h-48 object-cover" />
                 </div>
                 <div className="flex items-center justify-center gap-2">
-                  <span className="text-xs font-bold text-[#245A3A]">Photo ready (compressed for quick AI analysis)</span>
+                  <span className="text-xs font-bold text-[#245A3A]">{t('doctor.photoReady')}</span>
                 </div>
                 <div className="flex items-center justify-center gap-3 pt-1">
                   <button
@@ -491,14 +484,14 @@ export default function CropDoctorView({ user, farmProfile }) {
                     onClick={() => cameraInputRef.current?.click()}
                     className="text-xs px-3 py-1.5 rounded-lg bg-white border border-[#E0DDD0] font-semibold text-[#1F2A20] hover:bg-[#FAF9F3]"
                   >
-                    📸 Retake Camera Photo
+                    📸 {t('doctor.retakeBtn')}
                   </button>
                   <button
                     type="button"
                     onClick={() => galleryInputRef.current?.click()}
                     className="text-xs px-3 py-1.5 rounded-lg bg-white border border-[#E0DDD0] font-semibold text-[#1F2A20] hover:bg-[#FAF9F3]"
                   >
-                    🖼️ Choose Different File
+                    🖼️ {t('doctor.chooseDifferentBtn')}
                   </button>
                 </div>
               </div>
@@ -508,7 +501,7 @@ export default function CropDoctorView({ user, farmProfile }) {
                   {SAMPLE_CASES.find((s) => s.id === activeSampleId)?.imagePlaceholder || '🌾'}
                 </div>
                 <h4 className="font-bold text-sm text-[#1F2A20]">
-                  Verified Reference Selected: {SAMPLE_CASES.find((s) => s.id === activeSampleId)?.title}
+                  {SAMPLE_CASES.find((s) => s.id === activeSampleId)?.title}
                 </h4>
                 <p className="text-xs text-[#5B6C5D] max-w-md mx-auto">
                   {SAMPLE_CASES.find((s) => s.id === activeSampleId)?.description}
@@ -518,7 +511,7 @@ export default function CropDoctorView({ user, farmProfile }) {
                   onClick={() => setActiveSampleId(null)}
                   className="text-xs text-stone-500 underline pt-1"
                 >
-                  Clear reference case
+                  {t('doctor.clearSample')}
                 </button>
               </div>
             ) : (
@@ -527,9 +520,9 @@ export default function CropDoctorView({ user, farmProfile }) {
                   📷
                 </div>
                 <div>
-                  <h4 className="font-bold text-base text-[#1F2A20]">Take or upload a crop photo</h4>
+                  <h4 className="font-bold text-base text-[#1F2A20]">{t('doctor.uploadTitle')}</h4>
                   <p className="text-xs text-[#5B6C5D] mt-0.5">
-                    Capture an individual affected leaf, stem, or earhead in daylight
+                    {t('doctor.uploadDesc')}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -538,14 +531,14 @@ export default function CropDoctorView({ user, farmProfile }) {
                     onClick={() => cameraInputRef.current?.click()}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#245A3A] text-white text-xs font-bold hover:bg-[#1a442b] shadow-xs"
                   >
-                    <span>📸</span> Take Photo (Camera)
+                    <span>📸</span> {t('doctor.takePhotoBtn')}
                   </button>
                   <button
                     type="button"
                     onClick={() => galleryInputRef.current?.click()}
                     className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-[#E0DDD0] text-xs font-bold text-[#1F2A20] hover:bg-[#FAF9F3] shadow-xs"
                   >
-                    <span>🖼️</span> Browse Files / Gallery
+                    <span>🖼️</span> {t('doctor.browseGalleryBtn')}
                   </button>
                 </div>
               </div>
@@ -556,7 +549,7 @@ export default function CropDoctorView({ user, farmProfile }) {
         {/* Quick Sample Selector */}
         <div className="space-y-2 pt-1">
           <span className="text-xs font-semibold text-[#5B6C5D] block">
-            Or test with verified PAU / ICAR reference cases:
+            {t('doctor.sampleHeading')}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             {SAMPLE_CASES.map((sample) => (
@@ -604,12 +597,12 @@ export default function CropDoctorView({ user, farmProfile }) {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                 </svg>
-                <span>Analyzing Image Pixels &amp; Agronomic Reasoning with Gemini AI...</span>
+                <span>{t('doctor.analyzingBtn')}</span>
               </>
             ) : (
               <>
                 <span>🔬</span>
-                <span>Run Intelligent Crop Diagnosis</span>
+                <span>{t('doctor.analyzeBtn')}</span>
               </>
             )}
           </button>

@@ -23,10 +23,12 @@ export async function POST(request) {
       );
     }
 
-    const cleanEmail = normalizeEmail(email);
-    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    const cleanEmail = email && typeof email === 'string' && email.trim()
+      ? normalizeEmail(email)
+      : undefined;
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return NextResponse.json(
-        { error: 'A valid email address is required.' },
+        { error: 'Please provide a valid email address.' },
         { status: 400 }
       );
     }
@@ -50,13 +52,15 @@ export async function POST(request) {
       ? preferredLanguage
       : 'hi';
 
-    // 2. Duplicate check for email
-    const existingEmail = await User.findOne({ email: cleanEmail }).lean();
-    if (existingEmail) {
-      return NextResponse.json(
-        { error: 'An account with this email address already exists. Please log in instead.' },
-        { status: 409 }
-      );
+    // 2. Duplicate check for email (only when email is provided)
+    if (cleanEmail) {
+      const existingEmail = await User.findOne({ email: cleanEmail }).lean();
+      if (existingEmail) {
+        return NextResponse.json(
+          { error: 'An account with this email address already exists. Please log in instead.' },
+          { status: 409 }
+        );
+      }
     }
 
     // 3. Duplicate check for phone
@@ -71,7 +75,7 @@ export async function POST(request) {
     // 4. Create and save new user (role is strictly forced to farmer; cannot self-promote)
     const newUser = new User({
       fullName: fullName.trim(),
-      email: cleanEmail,
+      ...(cleanEmail ? { email: cleanEmail } : {}),
       phone: cleanPhone,
       password,
       preferredLanguage: validLang,

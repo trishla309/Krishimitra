@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import CropSuggestionCard from './CropSuggestionCard';
 
 export default function CropSuggestionView({ initialData, user }) {
-  const { t } = useTranslation();
+  const { t, translateStateName, translateUnit } = useTranslation();
 
   const [data, setData] = useState(initialData || {
     profileComplete: false,
@@ -124,7 +124,7 @@ export default function CropSuggestionView({ initialData, user }) {
                 <span>{t('crops.farmContext') || 'Evaluated Farm Profile'}:</span>
               </span>
               <span className="text-[11px] text-[#5B6C5D]">
-                Location: <strong>{farmSummary.district}, {farmSummary.state}</strong>
+                {t('crops.locationLabel')} <strong>{farmSummary.district}, {translateStateName(farmSummary.state)}</strong>
               </span>
             </div>
 
@@ -161,7 +161,7 @@ export default function CropSuggestionView({ initialData, user }) {
                   {t('farm.landArea') || 'Farm Area'}
                 </span>
                 <span className="font-bold text-[#1F2A20] block">
-                  {farmSummary.farmArea} {farmSummary.farmAreaUnit}
+                  {farmSummary.farmArea} {translateUnit(farmSummary.farmAreaUnit)}
                 </span>
               </div>
             </div>

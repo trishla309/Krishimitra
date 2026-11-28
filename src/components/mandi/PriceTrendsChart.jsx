@@ -17,7 +17,7 @@ export default function PriceTrendsChart({
   defaultState = 'Punjab',
   defaultDistrict = '',
 }) {
-  const { t } = useTranslation();
+  const { t, translateCropName, translateStateName, translateUnit } = useTranslation();
 
   // Cascading Filter States (defaulted to farmer's FarmProfile or URL query params)
   const [commodity, setCommodity] = useState(defaultCommodity);
@@ -192,7 +192,7 @@ export default function PriceTrendsChart({
             title="Fetch latest verified market prices from official data.gov.in Agmarknet API"
           >
             <span className={isSyncing ? 'animate-spin' : ''}>🔄</span>
-            <span>{isSyncing ? 'Syncing...' : 'Sync Latest Prices'}</span>
+            <span>{isSyncing ? t('trends.syncing') : t('trends.syncLatest')}</span>
           </button>
 
           {/* Timeframe Range Selector */}
@@ -253,7 +253,7 @@ export default function PriceTrendsChart({
           >
             {commoditiesList.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {translateCropName(c)}
               </option>
             ))}
           </select>
@@ -276,7 +276,7 @@ export default function PriceTrendsChart({
           >
             {(trendsData?.availableStates || ['Punjab']).map((s) => (
               <option key={s} value={s}>
-                {s}
+                {translateStateName(s)}
               </option>
             ))}
           </select>
@@ -296,7 +296,7 @@ export default function PriceTrendsChart({
             }}
             className="w-full px-3 py-2 bg-white border border-[#D5D2C2] rounded-xl text-xs sm:text-sm font-medium text-[#1F2A20] focus:ring-2 focus:ring-[#245A3A] outline-none"
           >
-            <option value="">All Districts ({state})</option>
+            <option value="">{t('trends.allDistricts')} ({translateStateName(state)})</option>
             {(trendsData?.availableDistricts || []).map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -318,7 +318,7 @@ export default function PriceTrendsChart({
             }}
             className="w-full px-3 py-2 bg-white border border-[#D5D2C2] rounded-xl text-xs sm:text-sm font-medium text-[#1F2A20] focus:ring-2 focus:ring-[#245A3A] outline-none"
           >
-            <option value="">All Mandis ({district || state})</option>
+            <option value="">{t('trends.allMandis')} ({district || translateStateName(state)})</option>
             {(trendsData?.availableMarkets || []).map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -337,7 +337,7 @@ export default function PriceTrendsChart({
             onChange={(e) => setVariety(e.target.value)}
             className="w-full px-3 py-2 bg-white border border-[#D5D2C2] rounded-xl text-xs sm:text-sm font-medium text-[#1F2A20] focus:ring-2 focus:ring-[#245A3A] outline-none"
           >
-            <option value="">All Varieties</option>
+            <option value="">{t('trends.allVarieties')}</option>
             {(trendsData?.availableVarieties || []).map((v) => (
               <option key={v} value={v}>
                 {v}
@@ -434,10 +434,15 @@ export default function PriceTrendsChart({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-[#5B6C5D] px-1">
                 <span className="font-medium">
-                  Plotting: <strong className="text-[#1F2A20]">{market || `All Mandis (${state})`}</strong> • {commodity}
+                  {t('trends.plotting')}{' '}
+                  <strong className="text-[#1F2A20]">
+                    {market || `${t('trends.allMandis')} (${translateStateName(state)})`}
+                  </strong>{' '}
+                  • {translateCropName(commodity)}
                 </span>
                 <span>
-                  Units: <strong className="text-[#245A3A]">₹ / Quintal</strong> (1 Q = 100 kg)
+                  {t('trends.unitsLabel')}{' '}
+                  <strong className="text-[#245A3A]">₹ / {translateUnit('Quintal')}</strong> (1 {translateUnit('Qtl')} = 100 {translateUnit('kg')})
                 </span>
               </div>
 
@@ -473,19 +478,21 @@ export default function PriceTrendsChart({
                             </div>
                             <p className="font-semibold text-gray-200">{formatMarketLocation(d.market, d.state)}</p>
                             <div className="pt-0.5">
-                              <span className="text-[10px] text-gray-400 uppercase tracking-wider block">Modal Price</span>
+                              <span className="text-[10px] text-gray-400 uppercase tracking-wider block">
+                                {t('trends.modalPriceLabel')}
+                              </span>
                               <div className="text-emerald-300 font-extrabold text-base">
-                                ₹{d.modalPrice} / Quintal
+                                ₹{d.modalPrice} / {translateUnit('Quintal')}
                               </div>
                               <div className="text-[11px] font-bold text-[#D9A441]">
-                                (₹{d.pricePerKg} / kg)
+                                (₹{d.pricePerKg} / {translateUnit('kg')})
                               </div>
                             </div>
                             {d.minPrice !== null && d.maxPrice !== null && (
                               <div className="text-[11px] text-gray-300 border-t border-white/10 pt-1">
-                                Range: ₹{d.minPrice} - ₹{d.maxPrice} / Q
+                                {t('trends.rangeShort')} ₹{d.minPrice} - ₹{d.maxPrice} / {translateUnit('Qtl')}
                                 <span className="block text-[10px] text-gray-400">
-                                  (₹{d.minPricePerKg} - ₹{d.maxPricePerKg} / kg)
+                                  (₹{d.minPricePerKg} - ₹{d.maxPricePerKg} / {translateUnit('kg')})
                                 </span>
                               </div>
                             )}
@@ -514,31 +521,31 @@ export default function PriceTrendsChart({
               <p className="font-semibold text-[#1F2A20]">
                 {insights.distinctDatesCount <= 1 ? (
                   <>
-                    Latest recorded rate for <strong>{commodity}</strong> in{' '}
-                    <strong>{market || district || state}</strong> is{' '}
+                    {t('trends.latestRatePrefix')} <strong>{translateCropName(commodity)}</strong>{' '}
+                    ({market || district || translateStateName(state)}):{' '}
                     <span className="text-[#245A3A] font-extrabold">
-                      ₹{insights.latest.price}/Qtl (₹{insights.latest.pricePerKg}/kg)
+                      ₹{insights.latest.price}/{translateUnit('Qtl')} (₹{insights.latest.pricePerKg}/{translateUnit('kg')})
                     </span>{' '}
-                    on {formatDateDisplay(insights.latest.date)}.
+                    — {formatDateDisplay(insights.latest.date)}.
                   </>
                 ) : (
                   <>
-                    Over the selected period in <strong>{market || district || state}</strong>,{' '}
-                    <strong>{commodity}</strong>{' '}
+                    {t('trends.overPeriodIn')} <strong>{market || district || translateStateName(state)}</strong>,{' '}
+                    <strong>{translateCropName(commodity)}</strong>{' '}
                     {insights.changeAmount > 0 ? (
                       <span className="text-emerald-700 font-extrabold">
-                        rose by ₹{insights.changeAmount}/Qtl (+{insights.changePct}%)
+                        {t('trends.roseBy')} ₹{insights.changeAmount}/{translateUnit('Qtl')} (+{insights.changePct}%)
                       </span>
                     ) : insights.changeAmount < 0 ? (
                       <span className="text-red-700 font-extrabold">
-                        fell by ₹{Math.abs(insights.changeAmount)}/Qtl ({insights.changePct}%)
+                        {t('trends.fellBy')} ₹{Math.abs(insights.changeAmount)}/{translateUnit('Qtl')} ({insights.changePct}%)
                       </span>
                     ) : (
-                      <span className="text-[#245A3A] font-extrabold">stayed steady</span>
+                      <span className="text-[#245A3A] font-extrabold">{t('trends.stayedSteady')}</span>
                     )}{' '}
-                    — latest rate{' '}
+                    — {t('trends.latestRateWord')}{' '}
                     <span className="font-bold text-[#245A3A]">
-                      ₹{insights.latest.price}/Qtl (₹{insights.latest.pricePerKg}/kg)
+                      ₹{insights.latest.price}/{translateUnit('Qtl')} (₹{insights.latest.pricePerKg}/{translateUnit('kg')})
                     </span>.
                   </>
                 )}

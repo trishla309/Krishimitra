@@ -9,7 +9,7 @@ export default function PricePredictionView({
   user,
   defaultCrop = 'Wheat',
 }) {
-  const { t } = useTranslation();
+  const { t, translateCropName, translateUnit } = useTranslation();
 
   const [readiness] = useState(initialReadiness || null);
   const [selectedCrop, setSelectedCrop] = useState(defaultCrop);
@@ -78,7 +78,7 @@ export default function PricePredictionView({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E0DDD0]">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#245A3A]/10 text-xs font-semibold text-[#245A3A]">
-            <span>🔮</span> 7–30 Day Price Outlook
+            <span>🔮</span> {t('forecast.outlookBadge')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2A20]">
             {t('nav.priceForecast') || 'Sell or Store?'}
@@ -97,7 +97,7 @@ export default function PricePredictionView({
             >
               {commodities.map((c) => (
                 <option key={c.commodity} value={c.commodity}>
-                  {c.commodity}
+                  {translateCropName(c.commodity)}
                 </option>
               ))}
             </select>
@@ -112,7 +112,7 @@ export default function PricePredictionView({
               onChange={(e) => setSelectedMarket(e.target.value)}
               className="px-3 py-2 bg-white border border-[#D5D2C2] rounded-xl text-xs sm:text-sm font-bold text-[#1F2A20] focus:ring-2 focus:ring-[#245A3A] outline-none"
             >
-              <option value="">All Mandis</option>
+              <option value="">{t('forecast.allMandis')}</option>
               {availableMarkets.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -128,7 +128,7 @@ export default function PricePredictionView({
         <div className="bg-white rounded-2xl border border-[#E0DDD0] p-14 flex flex-col items-center justify-center space-y-3">
           <div className="w-8 h-8 border-4 border-[#245A3A] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs sm:text-sm text-[#5B6C5D] font-semibold">
-            Calculating price outlook for {selectedCrop}...
+            {t('forecast.calculating', { crop: translateCropName(selectedCrop) })}
           </p>
         </div>
       ) : predictionResult?.canPredict ? (
@@ -144,11 +144,15 @@ export default function PricePredictionView({
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2.5 text-xl sm:text-2xl font-black">
                 <span>{rec?.emoji || '🟢'}</span>
-                <span>{rec?.label || 'SELL NOW (Good Rate)'}</span>
+                <span>
+                  {rec?.action === 'STORE_HOLD'
+                    ? t('forecast.storeHoldLabel')
+                    : t('forecast.sellNowGoodRate')}
+                </span>
               </div>
               {predictionResult.isEarlyTrend && (
                 <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/80 border border-amber-300 text-amber-900">
-                  Early Trend Outlook ({predictionResult.observationCount} days)
+                  {t('forecast.earlyTrendOutlook', { count: predictionResult.observationCount })}
                 </span>
               )}
             </div>
@@ -160,10 +164,10 @@ export default function PricePredictionView({
           {/* 2. Clean 7-Day, 15-Day, 30-Day Price Outlook Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { title: "Today's Rate", price: predictionResult.currentPrice, tag: 'Latest Recorded' },
-              { title: '7-Day Outlook', price: forecast?.predicted7d, tag: 'Next 1 Week' },
-              { title: '15-Day Outlook', price: forecast?.predicted15d, tag: 'Next 2 Weeks' },
-              { title: '30-Day Outlook', price: forecast?.predicted30d, tag: 'Next 1 Month' },
+              { title: t('forecast.todaysRate'), price: predictionResult.currentPrice, tag: t('forecast.latestRecorded') },
+              { title: t('forecast.outlook7d'), price: forecast?.predicted7d, tag: t('forecast.next1Week') },
+              { title: t('forecast.outlook15d'), price: forecast?.predicted15d, tag: t('forecast.next2Weeks') },
+              { title: t('forecast.outlook30d'), price: forecast?.predicted30d, tag: t('forecast.next1Month') },
             ].map((item) => {
               const formatted = formatDualRate(item.price);
               return (
@@ -174,9 +178,9 @@ export default function PricePredictionView({
                   <span className="text-xs font-bold text-[#5B6C5D] block">{item.title}</span>
                   <div className="text-xl sm:text-2xl font-extrabold text-[#245A3A] font-mono">
                     {formatted.qtl}
-                    <span className="text-xs font-normal text-[#5B6C5D]"> / Qtl</span>
+                    <span className="text-xs font-normal text-[#5B6C5D]"> / {translateUnit('Qtl')}</span>
                   </div>
-                  <div className="text-xs font-bold text-[#39473A]">({formatted.kg} / kg)</div>
+                  <div className="text-xs font-bold text-[#39473A]">({formatted.kg} / {translateUnit('kg')})</div>
                   <span className="inline-block text-[10px] font-semibold text-[#5B6C5D] pt-1">
                     {item.tag}
                   </span>
@@ -192,7 +196,7 @@ export default function PricePredictionView({
               onClick={() => setShowTechnicalDetails(!showTechnicalDetails)}
               className="w-full px-5 py-3.5 flex items-center justify-between text-xs font-bold text-[#245A3A] hover:bg-[#FAF9F3] transition-colors cursor-pointer"
             >
-              <span>📊 View Technical Model Details</span>
+              <span>📊 {t('forecast.viewTechnicalDetails')}</span>
               <span>{showTechnicalDetails ? '▲' : '▼'}</span>
             </button>
 
@@ -200,7 +204,7 @@ export default function PricePredictionView({
               <div className="p-5 border-t border-[#E0DDD0] bg-[#FAF9F3] space-y-4 text-xs text-[#39473A]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    Evaluated on <strong>{predictionResult.observationCount}</strong> daily observations
+                    {t('forecast.evaluatedOn', { count: predictionResult.observationCount })}
                   </span>
                   <span className="font-mono text-[11px] text-[#5B6C5D]">
                     {predictionResult.evaluation?.splitBreakdown ||
@@ -241,13 +245,18 @@ export default function PricePredictionView({
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 text-base font-bold text-amber-950">
                 <span>⏳</span>
-                <span>Collecting Daily Mandi Prices ({predictionResult?.observationCount || 1} / {predictionResult?.requiredThreshold || 14} Days)</span>
+                <span>
+                  {t('forecast.collectingPrices', {
+                    count: predictionResult?.observationCount || 1,
+                    threshold: predictionResult?.requiredThreshold || 14,
+                  })}
+                </span>
               </div>
               <Link
                 href="/nearby-mandis"
                 className="px-4 py-2 rounded-xl bg-[#245A3A] text-white text-xs font-bold hover:bg-[#1a442b]"
               >
-                Check Best Mandi Near Me →
+                {t('forecast.checkBestMandi')}
               </Link>
             </div>
             <p className="text-xs sm:text-sm text-amber-900 leading-relaxed">

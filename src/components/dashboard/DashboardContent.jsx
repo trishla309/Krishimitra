@@ -14,14 +14,16 @@ export default function DashboardContent({
   savedCropPrices = [],
   nearbyPreview = null,
 }) {
-  const { t, language } = useTranslation();
+  const { t, language, translateCropName, translateStateName, translateUnit } = useTranslation();
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [weightUnit, setWeightUnit] = useState('quintal');
   const [transportRate, setTransportRate] = useState(25);
 
   const now = new Date();
   const currentMonthIndex = now.getMonth();
-  const currentMonthName = CALENDAR_MONTHS[currentMonthIndex]?.name || 'This Month';
+  const rawMonthName = CALENDAR_MONTHS[currentMonthIndex]?.name || 'This Month';
+  const currentMonthName =
+    t(`calendar.months.${rawMonthName.toLowerCase()}`) || rawMonthName;
 
   useEffect(() => {
     const prefs = getPreferences();
@@ -131,10 +133,10 @@ export default function DashboardContent({
 
   const firstName = user?.fullName?.split(' ')[0] || 'Farmer';
   const locationText = isProfileComplete
-    ? `${farmProfile.village ? `${farmProfile.village}, ` : ''}${farmProfile.district}, ${farmProfile.state}`
-    : 'Set your farm location';
+    ? `${farmProfile.village ? `${farmProfile.village}, ` : ''}${farmProfile.district}, ${translateStateName(farmProfile.state)}`
+    : t('dashboard.setFarmLocation');
   const farmMetaText = isProfileComplete
-    ? `${farmProfile.farmArea} ${farmProfile.farmAreaUnit === 'hectare' ? 'Ha' : 'Acres'} • ${farmProfile.soilType}`
+    ? `${farmProfile.farmArea} ${translateUnit(farmProfile.farmAreaUnit === 'hectare' ? 'Ha' : 'Acres')} • ${farmProfile.soilType}`
     : '';
 
   return (
@@ -143,7 +145,7 @@ export default function DashboardContent({
       <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#245A3A] to-[#1a442b] text-white shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-            Namaste, {firstName}
+            {t('dashboard.namaste')}, {firstName}
           </h1>
           <p className="text-xs sm:text-sm text-white/90 font-medium">
             📍 {locationText}
@@ -163,7 +165,7 @@ export default function DashboardContent({
             }`}
           >
             <span>{isSpeaking ? '⏹️' : '🔊'}</span>
-            <span>{isSpeaking ? 'Stop' : 'Listen'}</span>
+            <span>{isSpeaking ? t('dashboard.stop') : t('dashboard.listen')}</span>
           </button>
 
           {/* Small Edit Farm Button */}
@@ -172,7 +174,7 @@ export default function DashboardContent({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-[#245A3A] hover:bg-[#FAF9F3] text-xs font-bold transition-colors shadow-xs"
           >
             <span>⚙️</span>
-            <span>{isProfileComplete ? 'Edit Farm' : 'Set Farm'}</span>
+            <span>{isProfileComplete ? t('dashboard.editFarm') : t('dashboard.setFarm')}</span>
           </Link>
         </div>
       </div>
@@ -181,10 +183,10 @@ export default function DashboardContent({
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-[#1F2A20]">
-            📊 Today&apos;s Rates for Your Crops
+            📊 {t('dashboard.todaysRatesForCrops')}
           </h2>
           <Link href="/mandi-prices" className="text-xs font-bold text-[#245A3A] hover:underline">
-            All Rates →
+            {t('dashboard.allRates')}
           </Link>
         </div>
 
@@ -196,9 +198,11 @@ export default function DashboardContent({
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-extrabold text-[#1F2A20]">{item.crop}</h3>
+                  <h3 className="text-lg font-extrabold text-[#1F2A20]">
+                    {translateCropName(item.crop)}
+                  </h3>
                   <p className="text-xs text-[#5B6C5D] truncate">
-                    {item.isAvailable ? `${item.market}, ${item.district}` : 'No local record'}
+                    {item.isAvailable ? `${item.market}, ${item.district}` : t('dashboard.noLocalRecord')}
                   </p>
                 </div>
                 {item.arrivalDate && (
@@ -209,7 +213,9 @@ export default function DashboardContent({
                         : 'text-[#5B6C5D] bg-[#FAF9F3] border-[#E0DDD0]'
                     }`}
                   >
-                    {item.isOlderRate ? `Last Reported: ${formatShortDate(item.arrivalDate)}` : formatShortDate(item.arrivalDate)}
+                    {item.isOlderRate
+                      ? `${t('dashboard.lastReported')}: ${formatShortDate(item.arrivalDate)}`
+                      : formatShortDate(item.arrivalDate)}
                   </span>
                 )}
               </div>
@@ -219,11 +225,12 @@ export default function DashboardContent({
                   <div className="text-2xl font-black text-[#245A3A] font-mono">
                     {formatPriceInPreferredUnit(item.modalPrice, weightUnit).value}
                     <span className="text-xs font-semibold text-[#5B6C5D]">
-                      {' '}{formatPriceInPreferredUnit(item.modalPrice, weightUnit).unit}
+                      {' '}
+                      {translateUnit(formatPriceInPreferredUnit(item.modalPrice, weightUnit).unit)}
                     </span>
                   </div>
                   <div className="text-xs font-bold text-[#39473A]">
-                    (₹{item.perKgPrice} / kg)
+                    (₹{item.perKgPrice} / {translateUnit('kg')})
                   </div>
                 </div>
               ) : (
@@ -234,7 +241,7 @@ export default function DashboardContent({
                 href={`/nearby-mandis?commodity=${encodeURIComponent(item.crop)}`}
                 className="text-xs font-bold text-[#245A3A] hover:underline pt-2 border-t border-[#E0DDD0] inline-flex items-center gap-1"
               >
-                <span>Where to Sell</span>
+                <span>{t('dashboard.whereToSell')}</span>
                 <span>→</span>
               </Link>
             </div>
@@ -248,11 +255,11 @@ export default function DashboardContent({
         <div className="bg-white p-6 rounded-2xl border border-[#E0DDD0] shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-[#1F2A20]">
-              📍 Best Local Mandi Today
+              📍 {t('dashboard.bestLocalMandiToday')}
             </h2>
             {bestLocalMandi && (
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-200">
-                ★ Best Net Profit
+                ★ {t('dashboard.bestNetProfit')}
               </span>
             )}
           </div>
@@ -262,13 +269,15 @@ export default function DashboardContent({
               <div className="flex items-baseline justify-between flex-wrap gap-2">
                 <div>
                   <div className="text-xl font-black text-[#1F2A20]">
-                    {bestLocalMandi.market} Mandi
+                    {bestLocalMandi.market} {t('dashboard.mandiSuffix')}
                   </div>
                   <div className="text-xs font-semibold text-[#5B6C5D] flex items-center gap-1.5 flex-wrap">
-                    <span>{bestLocalMandi.district}, {bestLocalMandi.state} • ~{bestLocalMandi.approxDistanceKm} km</span>
+                    <span>
+                      {bestLocalMandi.district}, {translateStateName(bestLocalMandi.state)} • ~{bestLocalMandi.approxDistanceKm} {translateUnit('km')}
+                    </span>
                     {bestLocalMandi.isOlderRate ? (
                       <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">
-                        Last Reported: {formatShortDate(bestLocalMandi.arrivalDate)}
+                        {t('dashboard.lastReported')}: {formatShortDate(bestLocalMandi.arrivalDate)}
                       </span>
                     ) : (
                       <span>• {formatShortDate(bestLocalMandi.arrivalDate)}</span>
@@ -278,32 +287,35 @@ export default function DashboardContent({
                 <div className="text-right">
                   <div className="text-2xl font-black text-[#245A3A] font-mono">
                     ₹{Math.round(bestLocalMandi.modalPrice).toLocaleString('en-IN')}
-                    <span className="text-xs font-normal text-[#5B6C5D]"> / Qtl</span>
+                    <span className="text-xs font-normal text-[#5B6C5D]"> / {translateUnit('Qtl')}</span>
                   </div>
                   <div className="text-xs font-bold text-[#39473A]">
-                    (₹{bestLocalMandi.perKgPrice} / kg)
+                    (₹{bestLocalMandi.perKgPrice} / {translateUnit('kg')})
                   </div>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-[#E0DDD0] flex items-center justify-between">
                 <span className="text-xs font-bold text-emerald-900 bg-emerald-50 px-3 py-1 rounded-lg border border-emerald-200">
-                  {nearbyPreview?.selectedCrop || 'Crop'} • Est. ₹{bestLocalMandi.estNetCash50Qtl.toLocaleString('en-IN')} net (50 Qtl)
+                  {translateCropName(nearbyPreview?.selectedCrop || 'Wheat')} •{' '}
+                  {t('dashboard.estNetCash50Qtl', {
+                    amount: bestLocalMandi.estNetCash50Qtl.toLocaleString('en-IN'),
+                  })}
                 </span>
                 <Link
                   href="/nearby-mandis"
                   className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#245A3A] hover:bg-[#1a442b] text-white text-xs font-bold transition-colors"
                 >
-                  <span>Open Map</span>
+                  <span>{t('dashboard.openMap')}</span>
                   <span>→</span>
                 </Link>
               </div>
             </div>
           ) : (
             <div className="py-4 text-sm text-[#5B6C5D] flex items-center justify-between">
-              <span>No local mandi records found yet.</span>
+              <span>{t('dashboard.noLocalMandisYet')}</span>
               <Link href="/nearby-mandis" className="text-xs font-bold text-[#245A3A] hover:underline">
-                Open Map →
+                {t('dashboard.openMap')} →
               </Link>
             </div>
           )}
@@ -313,29 +325,38 @@ export default function DashboardContent({
         <div className="bg-white p-6 rounded-2xl border border-[#E0DDD0] shadow-xs flex flex-col justify-between space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-extrabold text-[#1F2A20]">
-              📅 {currentMonthName} Crop Stage
+              📅 {t('dashboard.cropStageTitle', { month: currentMonthName })}
             </h2>
             <Link href="/calendar" className="text-xs font-bold text-[#245A3A] hover:underline">
-              Full Schedule →
+              {t('dashboard.fullSchedule')}
             </Link>
           </div>
 
           <ul className="space-y-2.5">
-            {topCropStages.map((st) => (
-              <li
-                key={st.crop}
-                className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF9F3] border border-[#E0DDD0]"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${st.stageColor}`} />
-                  <span className="text-sm font-extrabold text-[#1F2A20] shrink-0">{st.crop}</span>
-                  <span className="text-xs text-[#5B6C5D] truncate">• {st.note}</span>
-                </div>
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#245A3A]/10 text-[#245A3A] shrink-0">
-                  {st.stageLabel}
-                </span>
-              </li>
-            ))}
+            {topCropStages.map((st) => {
+              const stageKey = st.stageLabel
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_|_$/g, '');
+              const localStage = t(`calendar.stages.${stageKey}`) || st.stageLabel;
+              return (
+                <li
+                  key={st.crop}
+                  className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#FAF9F3] border border-[#E0DDD0]"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${st.stageColor}`} />
+                    <span className="text-sm font-extrabold text-[#1F2A20] shrink-0">
+                      {translateCropName(st.crop)}
+                    </span>
+                    <span className="text-xs text-[#5B6C5D] truncate">• {st.note}</span>
+                  </div>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#245A3A]/10 text-[#245A3A] shrink-0">
+                    {localStage}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

@@ -10,7 +10,7 @@ export default function MandiPriceTable({
   initialState = '',
   initialDistrict = '',
 }) {
-  const { t } = useTranslation();
+  const { t, translateCropName, translateStateName, translateUnit } = useTranslation();
 
   const [data, setData] = useState(initialData || {
     records: [],
@@ -154,9 +154,9 @@ export default function MandiPriceTable({
           </h1>
           <p className="text-xs sm:text-sm text-[#5B6C5D]">
             {filters.state
-              ? `Daily APMC rates for ${filters.district ? `${filters.district}, ` : ''}${filters.state}`
-              : 'Daily APMC mandi rates across India'}{' '}
-            {data.latestDate ? `• Updated ${formatDateDisplay(data.latestDate)}` : ''}
+              ? `${t('mandi.dailyRatesFor')} ${filters.district ? `${filters.district}, ` : ''}${translateStateName(filters.state)}`
+              : t('mandi.dailyRatesIndia')}{' '}
+            {data.latestDate ? `• ${t('mandi.updatedLabel')} ${formatDateDisplay(data.latestDate)}` : ''}
           </p>
         </div>
 
@@ -167,7 +167,7 @@ export default function MandiPriceTable({
               onClick={() => handleFilterChange('district', '')}
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF9F3] border border-[#E0DDD0] text-xs font-bold text-[#245A3A] transition-colors cursor-pointer"
             >
-              Show All {filters.state} Mandis
+              {t('mandi.showAllMandis', { state: translateStateName(filters.state) })}
             </button>
           )}
           <button
@@ -177,7 +177,7 @@ export default function MandiPriceTable({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#245A3A] hover:bg-[#1a442b] text-white text-xs font-semibold transition-colors shadow-xs disabled:opacity-60 cursor-pointer"
           >
             <span>{isSyncing ? '⏳' : '🔄'}</span>
-            <span>{isSyncing ? t('mandi.refreshing') : 'Refresh Rates'}</span>
+            <span>{isSyncing ? t('mandi.refreshing') : t('mandi.refreshRates')}</span>
           </button>
         </div>
       </div>
@@ -241,7 +241,7 @@ export default function MandiPriceTable({
                 <option value="">{t('mandi.stateFilter')}</option>
                 {data.states?.map((st) => (
                   <option key={st} value={st}>
-                    {st}
+                    {translateStateName(st)}
                   </option>
                 ))}
               </select>
@@ -286,7 +286,7 @@ export default function MandiPriceTable({
               type="text"
               value={filters.market}
               onChange={(e) => handleFilterChange('market', e.target.value)}
-              placeholder="e.g. Khanna, Karnal..."
+              placeholder={t('mandi.marketPlaceholder')}
               className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E0DDD0] bg-[#FAF9F3] text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A]"
             />
           </div>
@@ -296,25 +296,25 @@ export default function MandiPriceTable({
         {(filters.commodity || filters.state || filters.district || filters.market) && (
           <div className="pt-2 border-t border-[#E0DDD0] flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2 flex-wrap text-xs text-[#5B6C5D]">
-              <span>Active filters:</span>
+              <span>{t('mandi.activeFilters')}</span>
               {filters.commodity && (
                 <span className="px-2 py-0.5 rounded-md bg-[#245A3A]/10 text-[#245A3A] font-semibold">
-                  Crop: {filters.commodity}
+                  {t('mandi.cropFilterTag')}: {translateCropName(filters.commodity)}
                 </span>
               )}
               {filters.state && (
                 <span className="px-2 py-0.5 rounded-md bg-[#245A3A]/10 text-[#245A3A] font-semibold">
-                  State: {filters.state}
+                  {t('mandi.stateFilterTag')}: {translateStateName(filters.state)}
                 </span>
               )}
               {filters.district && (
                 <span className="px-2 py-0.5 rounded-md bg-[#245A3A]/10 text-[#245A3A] font-semibold">
-                  District: {filters.district}
+                  {t('mandi.districtFilterTag')}: {filters.district}
                 </span>
               )}
               {filters.market && (
                 <span className="px-2 py-0.5 rounded-md bg-[#245A3A]/10 text-[#245A3A] font-semibold">
-                  Mandi: {filters.market}
+                  {t('mandi.marketFilterTag')}: {filters.market}
                 </span>
               )}
             </div>
@@ -342,7 +342,7 @@ export default function MandiPriceTable({
             {t('mandi.noRecordsFound')}
           </h3>
           <p className="text-xs sm:text-sm text-[#5B6C5D] max-w-md mx-auto leading-relaxed">
-            Try adjusting your commodity spelling or select a different state or district.
+            {t('mandi.tryAdjusting')}
           </p>
           <button
             type="button"
@@ -375,7 +375,9 @@ export default function MandiPriceTable({
                   {data.records.map((row) => (
                     <tr key={row._id} className="hover:bg-[#FAF9F3]/60 transition-colors">
                       <td className="px-5 py-4">
-                        <div className="font-bold text-[#1F2A20] text-base">{row.commodity}</div>
+                        <div className="font-bold text-[#1F2A20] text-base">
+                          {translateCropName(row.commodity)}
+                        </div>
                         <div className="text-xs text-[#5B6C5D]">{row.variety || 'Normal'} • {row.grade || 'FAQ'}</div>
                       </td>
                       <td className="px-5 py-4 font-semibold text-[#1F2A20]">
@@ -383,7 +385,7 @@ export default function MandiPriceTable({
                       </td>
                       <td className="px-5 py-4 text-xs text-[#39473A]">
                         <div>{row.district}</div>
-                        <div className="text-[#5B6C5D] font-medium">{row.state}</div>
+                        <div className="text-[#5B6C5D] font-medium">{translateStateName(row.state)}</div>
                       </td>
                       <td className="px-5 py-4 text-right text-xs text-[#5B6C5D] font-mono">
                         {row.minPrice !== null ? `₹${row.minPrice.toLocaleString('en-IN')}` : '—'}
@@ -393,10 +395,10 @@ export default function MandiPriceTable({
                       </td>
                       <td className="px-5 py-4 text-right">
                         <span className="inline-flex items-center px-3 py-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-extrabold text-sm sm:text-base font-mono">
-                          ₹{row.modalPrice.toLocaleString('en-IN')} / Qtl
+                          ₹{row.modalPrice.toLocaleString('en-IN')} / {translateUnit('Qtl')}
                         </span>
                         <div className="text-[11px] font-bold text-[#5B6C5D] text-right mt-0.5">
-                          (₹{(row.modalPrice / 100).toFixed(2)} / kg)
+                          (₹{(row.modalPrice / 100).toFixed(2)} / {translateUnit('kg')})
                         </div>
                       </td>
                       <td className="px-5 py-4 text-center text-xs text-[#5B6C5D] whitespace-nowrap">
@@ -418,36 +420,38 @@ export default function MandiPriceTable({
               >
                 <div className="flex items-start justify-between gap-2 border-b border-[#E0DDD0]/60 pb-2.5">
                   <div>
-                    <h3 className="font-bold text-base text-[#1F2A20]">{row.commodity}</h3>
+                    <h3 className="font-bold text-base text-[#1F2A20]">
+                      {translateCropName(row.commodity)}
+                    </h3>
                     <p className="text-xs text-[#5B6C5D]">
                       {row.variety || 'Normal'} • {row.market}, {row.district}
                     </p>
                   </div>
                   <div className="text-right">
                     <span className="inline-block px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 font-extrabold text-base font-mono">
-                      ₹{row.modalPrice.toLocaleString('en-IN')} / Qtl
+                      ₹{row.modalPrice.toLocaleString('en-IN')} / {translateUnit('Qtl')}
                     </span>
                     <span className="block text-[11px] font-bold text-[#5B6C5D]">
-                      (₹{(row.modalPrice / 100).toFixed(2)} / kg)
+                      (₹{(row.modalPrice / 100).toFixed(2)} / {translateUnit('kg')})
                     </span>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 text-xs pt-1">
                   <div>
-                    <span className="text-[#5B6C5D] block">Min</span>
+                    <span className="text-[#5B6C5D] block">{t('mandi.minShort')}</span>
                     <span className="font-medium text-[#1F2A20] font-mono">
                       {row.minPrice !== null ? `₹${row.minPrice}` : '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#5B6C5D] block">Max</span>
+                    <span className="text-[#5B6C5D] block">{t('mandi.maxShort')}</span>
                     <span className="font-medium text-[#1F2A20] font-mono">
                       {row.maxPrice !== null ? `₹${row.maxPrice}` : '—'}
                     </span>
                   </div>
                   <div>
-                    <span className="text-[#5B6C5D] block">Date</span>
+                    <span className="text-[#5B6C5D] block">{t('mandi.dateShort')}</span>
                     <span className="font-medium text-[#1F2A20]">
                       {formatDateDisplay(row.arrivalDate)}
                     </span>

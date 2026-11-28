@@ -15,7 +15,18 @@ import {
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function FarmingCalendarView({ user, farmProfile }) {
-  const { t, language } = useTranslation();
+  const { t, language, translateCropName, translateStateName } = useTranslation();
+
+  const translateStage = (label) => {
+    if (!label) return '';
+    const key = label.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    return t(`calendar.stages.${key}`) || label;
+  };
+
+  const translateMonthName = (name) => {
+    if (!name) return '';
+    return t(`calendar.months.${name.toLowerCase()}`) || name;
+  };
 
   const now = new Date();
   const currentMonthIndex = now.getMonth();
@@ -43,7 +54,10 @@ export default function FarmingCalendarView({ user, farmProfile }) {
   }, [farmProfile?.currentCrops]);
 
   const activeMonth = CALENDAR_MONTHS[activeMonthIndex] || CALENDAR_MONTHS[0];
-  const activeMonthShort = SHORT_MONTHS[activeMonthIndex] || 'Now';
+  const activeMonthShort =
+    t(`calendar.months.${(SHORT_MONTHS[activeMonthIndex] || 'now').toLowerCase()}`) ||
+    SHORT_MONTHS[activeMonthIndex] ||
+    'Now';
 
   const savedCropPlans = useMemo(() => {
     return savedCrops
@@ -122,9 +136,18 @@ export default function FarmingCalendarView({ user, farmProfile }) {
 
   const seasonPills = [
     { id: 'all', label: t('calendar.allMonths') || 'All Months' },
-    { id: 'rabi', label: `Rabi${currentSeasonId === 'rabi' ? ' • Current' : ''}` },
-    { id: 'kharif', label: `Kharif${currentSeasonId === 'kharif' ? ' • Current' : ''}` },
-    { id: 'zaid', label: `Zaid${currentSeasonId === 'zaid' ? ' • Current' : ''}` },
+    {
+      id: 'rabi',
+      label: `${t('calendar.seasons.rabi')}${currentSeasonId === 'rabi' ? ` • ${t('calendar.seasons.current')}` : ''}`,
+    },
+    {
+      id: 'kharif',
+      label: `${t('calendar.seasons.kharif')}${currentSeasonId === 'kharif' ? ` • ${t('calendar.seasons.current')}` : ''}`,
+    },
+    {
+      id: 'zaid',
+      label: `${t('calendar.seasons.zaid')}${currentSeasonId === 'zaid' ? ` • ${t('calendar.seasons.current')}` : ''}`,
+    },
   ];
 
   // Extract 3 concise single-line notes: Stage, Water, Watch
@@ -136,9 +159,18 @@ export default function FarmingCalendarView({ user, farmProfile }) {
       tasks.find((tk) => tk.type === 'pest' || tk.type === 'fertilizer') || tasks[tasks.length - 1];
 
     return [
-      stageTask && { icon: stageTask.type === 'harvest' ? '🌾' : '🌱', label: 'Stage', text: stageTask.title },
-      waterTask && { icon: '💧', label: 'Water', text: waterTask.title },
-      watchTask && watchTask !== stageTask && { icon: watchTask.type === 'fertilizer' ? '🧪' : '🐛', label: 'Watch', text: watchTask.title },
+      stageTask && {
+        icon: stageTask.type === 'harvest' ? '🌾' : '🌱',
+        label: t('calendar.stageLabel'),
+        text: stageTask.title,
+      },
+      waterTask && { icon: '💧', label: t('calendar.waterLabel'), text: waterTask.title },
+      watchTask &&
+        watchTask !== stageTask && {
+          icon: watchTask.type === 'fertilizer' ? '🧪' : '🐛',
+          label: t('calendar.watchLabel'),
+          text: watchTask.title,
+        },
     ]
       .filter(Boolean)
       .slice(0, 3);
@@ -159,10 +191,10 @@ export default function FarmingCalendarView({ user, farmProfile }) {
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xl font-extrabold text-[#1F2A20] flex items-center gap-2">
             <span>🌾</span>
-            <span>{plan.crop}</span>
+            <span>{translateCropName(plan.crop)}</span>
           </h3>
           <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#245A3A]/10 text-[#245A3A]">
-            {stages[activeStageIndex]?.label}
+            {translateStage(stages[activeStageIndex]?.label)}
           </span>
         </div>
 
@@ -176,7 +208,7 @@ export default function FarmingCalendarView({ user, farmProfile }) {
                   <div className="h-5 flex items-center justify-center">
                     {isActive && (
                       <span className="text-[10px] font-extrabold text-[#245A3A] whitespace-nowrap">
-                        ▼ Now ({activeMonthShort})
+                        ▼ {t('calendar.nowLabel')} ({activeMonthShort})
                       </span>
                     )}
                   </div>
@@ -190,7 +222,7 @@ export default function FarmingCalendarView({ user, farmProfile }) {
                       isActive ? 'font-extrabold text-[#1F2A20]' : 'font-medium text-[#5B6C5D]'
                     }`}
                   >
-                    {st.short}: {st.label}
+                    {st.short}: {translateStage(st.label)}
                   </span>
                 </div>
               );
@@ -222,13 +254,13 @@ export default function FarmingCalendarView({ user, farmProfile }) {
               <span>📅</span>
               <span>
                 {farmProfile?.district && farmProfile?.state
-                  ? `${farmProfile.district}, ${farmProfile.state}`
-                  : farmProfile?.state || 'Crop Timeline'}
+                  ? `${farmProfile.district}, ${translateStateName(farmProfile.state)}`
+                  : translateStateName(farmProfile?.state) || t('calendar.cropTimeline')}
               </span>
             </span>
             {!farmProfile?.currentCrops?.length && (
               <Link href="/my-farm" className="text-xs font-bold text-[#245A3A] hover:underline">
-                + Customize Crops
+                {t('calendar.customizeCrops')}
               </Link>
             )}
           </div>
@@ -275,13 +307,13 @@ export default function FarmingCalendarView({ user, farmProfile }) {
 
           <div className="flex items-center gap-3 text-[11px] font-semibold text-[#5B6C5D]">
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> Sowing
+              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" /> {t('calendar.legendSowing')}
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" /> Irrigation
+              <span className="w-2 h-2 rounded-full bg-sky-500 inline-block" /> {t('calendar.legendIrrigation')}
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> Harvest
+              <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" /> {t('calendar.legendHarvest')}
             </span>
           </div>
         </div>
@@ -308,11 +340,12 @@ export default function FarmingCalendarView({ user, farmProfile }) {
                 }`}
               >
                 <span className="text-xs sm:text-sm font-extrabold">
-                  {SHORT_MONTHS[m.monthIndex]}
+                  {t(`calendar.months.${SHORT_MONTHS[m.monthIndex].toLowerCase()}`) ||
+                    SHORT_MONTHS[m.monthIndex]}
                 </span>
                 {isCurrentReal && (
                   <span className={`text-[9px] font-bold uppercase ${isSelected ? 'text-[#D9A441]' : 'text-[#245A3A]'}`}>
-                    Now
+                    {t('calendar.nowLabel')}
                   </span>
                 )}
                 <div className="flex items-center gap-1 mt-1.5 h-2">
@@ -329,7 +362,7 @@ export default function FarmingCalendarView({ user, farmProfile }) {
       {/* Active Month Heading */}
       <div className="flex items-center justify-between">
         <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2A20]">
-          {activeMonth.name} — {activeMonth.subSeason}
+          {translateMonthName(activeMonth.name)} — {activeMonth.subSeason}
         </h2>
       </div>
 
@@ -342,7 +375,10 @@ export default function FarmingCalendarView({ user, farmProfile }) {
         <div className="bg-white rounded-2xl border border-[#E0DDD0] p-8 text-center space-y-2">
           <span className="text-3xl">🌱</span>
           <p className="text-base font-bold text-[#1F2A20]">
-            Off-season for {savedCrops.join(', ')} in {activeMonth.name}
+            {t('calendar.offSeasonMsg', {
+              crops: savedCrops.map((c) => translateCropName(c)).join(', '),
+              month: translateMonthName(activeMonth.name),
+            })}
           </p>
         </div>
       )}

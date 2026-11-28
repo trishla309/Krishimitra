@@ -131,8 +131,87 @@ export function LanguageProvider({ children, initialLocale = DEFAULT_LANGUAGE })
   const translateCropName = useCallback(
     (cropName) => {
       if (!cropName || typeof cropName !== 'string') return cropName || '';
-      const key = cropName.trim().toLowerCase();
-      return t(`farm.crops.${key}`) || cropName;
+      const raw = cropName.trim();
+      const lower = raw.toLowerCase();
+      const base = lower.replace(/\(.*?\)/g, '').trim();
+
+      const direct = t(`farm.crops.${lower}`) || t(`farm.crops.${base}`);
+      if (direct) return direct;
+
+      const aliasMap = [
+        ['paddy', 'paddy'],
+        ['rice', 'paddy'],
+        ['dhan', 'paddy'],
+        ['wheat', 'wheat'],
+        ['mustard', 'mustard'],
+        ['rapeseed', 'mustard'],
+        ['gram', 'gram'],
+        ['chana', 'gram'],
+        ['chickpea', 'gram'],
+        ['potato', 'potato'],
+        ['onion', 'onion'],
+        ['tomato', 'tomato'],
+        ['cotton', 'cotton'],
+        ['maize', 'maize'],
+        ['corn', 'maize'],
+        ['soybean', 'soybean'],
+        ['soyabean', 'soybean'],
+        ['sugarcane', 'sugarcane'],
+        ['groundnut', 'groundnut'],
+        ['peanut', 'groundnut'],
+        ['garlic', 'garlic'],
+        ['chilli', 'chilli'],
+        ['turmeric', 'turmeric'],
+        ['moong', 'moong'],
+        ['green gram', 'moong'],
+        ['masoor', 'masoor'],
+        ['lentil', 'masoor'],
+        ['urad', 'urad'],
+        ['black gram', 'urad'],
+        ['arhar', 'arhar'],
+        ['tur', 'arhar'],
+        ['pigeon pea', 'arhar'],
+        ['barley', 'barley'],
+        ['bajra', 'bajra'],
+        ['pearl millet', 'bajra'],
+        ['jowar', 'jowar'],
+        ['sorghum', 'jowar'],
+        ['apple', 'apple'],
+        ['banana', 'banana'],
+        ['mango', 'mango'],
+        ['cauliflower', 'cauliflower'],
+        ['brinjal', 'brinjal'],
+        ['okra', 'okra'],
+        ['bhindi', 'okra'],
+        ['pea', 'pea'],
+      ];
+
+      for (const [needle, key] of aliasMap) {
+        if (lower.includes(needle)) {
+          return t(`farm.crops.${key}`) || raw;
+        }
+      }
+      return raw;
+    },
+    [t]
+  );
+
+  const translateStateName = useCallback(
+    (stateName) => {
+      if (!stateName || typeof stateName !== 'string') return stateName || '';
+      const raw = stateName.trim();
+      const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      return t(`geo.states.${key}`) || raw;
+    },
+    [t]
+  );
+
+  const translateUnit = useCallback(
+    (unitName) => {
+      if (!unitName || typeof unitName !== 'string') return unitName || '';
+      const raw = unitName.trim();
+      const key = raw.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      return t(`units.${key}`) || raw;
     },
     [t]
   );
@@ -145,10 +224,12 @@ export function LanguageProvider({ children, initialLocale = DEFAULT_LANGUAGE })
       setLanguage,
       t,
       translateCropName,
+      translateStateName,
+      translateUnit,
       speechLang,
       languages: SUPPORTED_LANGUAGES,
     }),
-    [language, setLanguage, t, translateCropName, speechLang]
+    [language, setLanguage, t, translateCropName, translateStateName, translateUnit, speechLang]
   );
 
   return (

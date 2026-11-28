@@ -3,18 +3,26 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Lora } from 'next/font/google';
 import { useTranslation } from '@/i18n/LanguageContext';
-import LanguageSelector from '@/components/common/LanguageSelector';
+import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
+
+const lora = Lora({ subsets: ['latin'], weight: ['600', '700'] });
 
 export default function SignupPage() {
   const router = useRouter();
   const { t, language, setLanguage } = useTranslation();
 
+  const langOptions = [
+    { code: 'en', label: 'English' },
+    { code: 'hi', label: 'हिन्दी' },
+    { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+  ];
+
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
     phone: '',
-    preferredLanguage: language || 'hi',
     password: '',
     confirmPassword: '',
     agreeTerms: false,
@@ -39,9 +47,7 @@ export default function SignupPage() {
     }
 
     if (name === 'email') {
-      if (!value.trim()) {
-        error = t('auth.validation.emailRequired');
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      if (value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
         error = t('auth.validation.emailValid');
       }
     }
@@ -158,17 +164,17 @@ export default function SignupPage() {
           },
           body: JSON.stringify({
             fullName: formData.fullName,
-            email: formData.email,
+            email: formData.email.trim() || undefined,
             phone: formData.phone,
             password: formData.password,
-            preferredLanguage: formData.preferredLanguage,
+            preferredLanguage: language,
           }),
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-          setServerError(data.error || 'Registration failed. Please check your details.');
+          setServerError(data.error || t('auth.registrationFailed') || 'Registration failed. Please check your details.');
           setIsLoading(false);
           return;
         }
@@ -177,131 +183,106 @@ export default function SignupPage() {
         router.refresh();
       } catch (err) {
         console.error('Signup error:', err);
-        setServerError('Network error. Please try again.');
+        setServerError(t('auth.networkError') || 'Network error. Please try again.');
         setIsLoading(false);
       }
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F4F3E8]">
-      {/* ================= LEFT COLUMN: HERO / BRANDING ================= */}
-      <div className="hidden lg:flex lg:w-5/12 bg-[#245A3A] text-white flex-col justify-between p-12 xl:p-16 relative overflow-hidden">
-        {/* Subtle decorative overlays */}
-        <div
-          className="absolute inset-0 opacity-15 pointer-events-none"
-          style={{
-            backgroundImage: `radial-gradient(circle at 15% 25%, #D9A441 0%, transparent 40%), radial-gradient(circle at 85% 85%, #4F7D45 0%, transparent 40%)`,
-          }}
-        />
-
-        {/* Top Header Logo */}
-        <div className="relative z-10">
-          <Link href="/" className="inline-flex items-center gap-3 group">
-            <div className="w-11 h-11 rounded-xl bg-white/10 backdrop-blur-xs flex items-center justify-center text-[#D9A441] border border-white/20">
-              <svg
-                className="w-6 h-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth="2"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-.778.099-1.533.284-2.253"
-                />
-              </svg>
-            </div>
-            <div>
-              <span className="text-2xl font-bold tracking-tight text-white">
-                Krishi<span className="text-[#D9A441]">Mitra</span>
-              </span>
-              <p className="text-xs text-[#D9A441]/90 uppercase tracking-wider font-medium">
-                {t('common.farmerPortal')}
-              </p>
-            </div>
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#f9f9f6]">
+      {/* ================= LEFT COLUMN: 56% UNIFIED SEAMLESS CANVAS ================= */}
+      <div className="hidden lg:flex lg:w-[56%] lg:h-screen relative flex-col justify-end bg-[#ddd692] overflow-hidden">
+        {/* Top-Left Logo + Eyebrow + Serif Headline directly over the sky */}
+        <div className="absolute top-0 left-0 right-0 z-10 pt-9 px-12 space-y-2.5">
+          <Link href="/" className="inline-flex items-center">
+            <KrishiMitraLogo theme="light" size="md" />
           </Link>
-        </div>
-
-        {/* Center Value Proposition */}
-        <div className="relative z-10 my-auto max-w-lg space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-xs font-semibold tracking-wide text-[#D9A441] border border-white/10">
-            🌱 {t('auth.signupTitle')}
-          </div>
-
-          <h2 className="text-3xl xl:text-4xl font-extrabold tracking-tight leading-snug">
-            {t('hero.titlePart1')} {t('hero.titleMandi')}
-          </h2>
-
-          <p className="text-sm xl:text-base text-[#E0DDD0]/90 leading-relaxed">
-            {t('hero.subtitle')}
+          <p className="text-xs uppercase tracking-widest font-semibold text-[#14532d]/75 pt-2">
+            {t('common.farmerPortal') || 'FARMER PORTAL'}
           </p>
-
-          <div className="pt-2 space-y-3.5 text-sm text-[#E0DDD0]/90">
-            <div className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#D9A441] text-[#1F2A20] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                1
-              </span>
-              <span>{t('features.f1Title')}</span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#D9A441] text-[#1F2A20] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                2
-              </span>
-              <span>{t('features.f2Title')}</span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="w-5 h-5 rounded-full bg-[#D9A441] text-[#1F2A20] flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">
-                3
-              </span>
-              <span>{t('features.f3Title')}</span>
-            </div>
-          </div>
+          <h2 className={`${lora.className} text-3xl lg:text-4xl font-bold tracking-tight text-[#0f3d22] leading-snug`}>
+            {t('auth.brandingTitle') || 'Sell Smarter. Farm Better.'}
+          </h2>
         </div>
 
-        {/* Footer Link */}
-        <div className="relative z-10 text-xs text-[#E0DDD0]/70 flex items-center justify-between">
-          <Link
-            href="/"
-            className="hover:text-white transition-colors flex items-center gap-1.5 font-medium"
-          >
-            <span>←</span> {t('common.returnHome')}
-          </Link>
-          <span>{t('footer.projectInfoTitle')}</span>
-        </div>
+        {/* Flush Full-Width Uncropped Landscape Illustration */}
+        <img
+          src="/images/farmer-handshake.png?v=3"
+          alt="Farmer and buyer handshake in agricultural field"
+          className="w-full h-auto object-cover object-left block"
+        />
       </div>
 
-      {/* ================= RIGHT COLUMN: SIGNUP FORM ================= */}
-      <div className="flex-1 flex flex-col justify-center px-4 sm:px-8 md:px-12 lg:px-14 xl:px-20 py-8 sm:py-12">
-        {/* Header with Language Selector */}
-        <div className="flex items-center justify-between pb-6 mb-6 border-b border-[#E0DDD0]">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#245A3A] flex items-center justify-center text-[#D9A441]">
-              🌾
-            </div>
-            <span className="text-xl font-bold tracking-tight text-[#1F2A20]">
-              Krishi<span className="text-[#245A3A]">Mitra</span>
-            </span>
+      {/* ================= RIGHT COLUMN: 44% WARM OFF-WHITE SIGNUP FORM ================= */}
+      <div className="lg:w-[44%] lg:h-screen relative flex-1 flex flex-col justify-center bg-[#f9f9f6] text-[#1F2A20] px-6 sm:px-8 py-6 overflow-y-auto lg:overflow-hidden">
+        {/* Desktop Top-Right Compact Language Toggle */}
+        <div
+          className="hidden lg:inline-flex items-center p-0.5 rounded-full bg-white border border-[#E0DDD0] shadow-2xs absolute top-6 right-8 z-20"
+          role="group"
+          aria-label="Language Selector"
+        >
+          {langOptions.map((opt) => {
+            const isActive = language === opt.code;
+            return (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => setLanguage(opt.code)}
+                aria-pressed={isActive}
+                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-[#245A3A] text-white shadow-xs'
+                    : 'text-[#5B6C5D] hover:text-[#1F2A20]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mobile Header with Compact Language Selector */}
+        <div className="flex lg:hidden items-center justify-between pb-4 mb-4 border-b border-[#E0DDD0]">
+          <Link href="/" className="flex items-center">
+            <KrishiMitraLogo theme="light" size="sm" />
           </Link>
 
-          <div className="flex items-center gap-3">
-            <LanguageSelector />
-            <Link
-              href="/"
-              className="text-xs font-semibold text-[#245A3A] hover:underline hidden sm:inline"
-            >
-              {t('common.returnHome')}
-            </Link>
+          <div
+            className="inline-flex items-center p-0.5 rounded-full bg-white border border-[#E0DDD0] shadow-2xs"
+            role="group"
+            aria-label="Language Selector"
+          >
+            {langOptions.map((opt) => {
+              const isActive = language === opt.code;
+              return (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => setLanguage(opt.code)}
+                  aria-pressed={isActive}
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-[#245A3A] text-white shadow-xs'
+                      : 'text-[#5B6C5D] hover:text-[#1F2A20]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="max-w-xl w-full mx-auto space-y-6">
+        <div className="max-w-[460px] w-full mx-auto space-y-3">
           {/* Header */}
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1F2A20]">
-              {t('auth.signupTitle')}
+          <div className="text-center space-y-0.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[#14532d]">
+              {t('auth.hiFarmer') || 'Hi Farmer'}
             </h1>
+            <p className="text-xs sm:text-sm font-medium text-[#5B6C5D]">
+              {t('auth.welcomeToKm') || 'Welcome to KrishiMitra'}
+            </p>
           </div>
 
           {/* Server Error Alert */}
@@ -314,10 +295,10 @@ export default function SignupPage() {
           )}
 
           {/* Continue with Google */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <a
               href="/api/auth/google"
-              className="w-full min-h-[50px] sm:min-h-[52px] rounded-xl bg-white hover:bg-stone-50 active:bg-stone-100 border border-[#E0DDD0] hover:border-[#245A3A]/40 text-[#1F2A20] font-semibold text-sm sm:text-base shadow-xs focus:outline-none focus:ring-2 focus:ring-[#245A3A] transition-all flex items-center justify-center gap-3 cursor-pointer group"
+              className="w-full h-10 rounded-lg bg-white border border-gray-300 shadow-sm hover:shadow-md hover:border-gray-400 font-semibold text-sm text-gray-800 transition-all focus:outline-none focus:ring-2 focus:ring-[#245A3A] flex items-center justify-center gap-2.5 cursor-pointer group"
             >
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -344,16 +325,16 @@ export default function SignupPage() {
 
             {/* OR Divider */}
             <div className="relative flex items-center justify-center">
-              <div className="border-t border-[#E0DDD0] w-full" />
-              <span className="bg-[#F4F3E8] px-3 text-xs font-bold text-[#5B6C5D] uppercase tracking-wider relative">
+              <div className="border-t border-gray-200 w-full" />
+              <span className="bg-[#f9f9f6] px-3 text-xs font-bold text-[#5B6C5D] uppercase tracking-wider relative">
                 {t('common.or') || 'or'}
               </span>
-              <div className="border-t border-[#E0DDD0] w-full" />
+              <div className="border-t border-gray-200 w-full" />
             </div>
           </div>
 
           {/* Signup Form */}
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
             {/* Field 1: Full Name */}
             <div className="space-y-1.5">
               <label
@@ -372,10 +353,10 @@ export default function SignupPage() {
                 onBlur={handleBlur}
                 placeholder={t('auth.fullNamePlaceholder')}
                 disabled={isLoading}
-                className={`w-full min-h-[48px] sm:min-h-[50px] px-4 rounded-xl border bg-white text-[#1F2A20] text-base placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
                   errors.fullName
                     ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                    : 'border-[#E0DDD0] focus:ring-[#245A3A] focus:border-[#245A3A]'
+                    : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
                 }`}
                 aria-invalid={errors.fullName ? 'true' : 'false'}
                 aria-describedby={errors.fullName ? 'name-error' : undefined}
@@ -395,7 +376,10 @@ export default function SignupPage() {
                   htmlFor="email"
                   className="block text-sm font-semibold text-[#1F2A20]"
                 >
-                  {t('auth.emailLabel')} <span className="text-red-700">*</span>
+                  {t('auth.emailLabel')}{' '}
+                  <span className="text-xs font-normal text-[#5B6C5D]">
+                    ({t('common.optional') || 'Optional'})
+                  </span>
                 </label>
                 <input
                   id="email"
@@ -407,10 +391,10 @@ export default function SignupPage() {
                   onBlur={handleBlur}
                   placeholder={t('auth.emailPlaceholder')}
                   disabled={isLoading}
-                  className={`w-full min-h-[48px] sm:min-h-[50px] px-4 rounded-xl border bg-white text-[#1F2A20] text-base placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
                     errors.email
                       ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-[#E0DDD0] focus:ring-[#245A3A] focus:border-[#245A3A]'
+                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
                   }`}
                   aria-invalid={errors.email ? 'true' : 'false'}
                   aria-describedby={errors.email ? 'email-error' : undefined}
@@ -440,10 +424,10 @@ export default function SignupPage() {
                   onBlur={handleBlur}
                   placeholder={t('auth.phonePlaceholder')}
                   disabled={isLoading}
-                  className={`w-full min-h-[48px] sm:min-h-[50px] px-4 rounded-xl border bg-white text-[#1F2A20] text-base placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
                     errors.phone
                       ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-[#E0DDD0] focus:ring-[#245A3A] focus:border-[#245A3A]'
+                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
                   }`}
                   aria-invalid={errors.phone ? 'true' : 'false'}
                   aria-describedby={errors.phone ? 'phone-error' : undefined}
@@ -453,33 +437,6 @@ export default function SignupPage() {
                     <span>⚠️</span> {errors.phone}
                   </p>
                 )}
-              </div>
-            </div>
-
-            {/* Field 4: Preferred Language Selector */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="preferredLanguage"
-                className="block text-sm font-semibold text-[#1F2A20]"
-              >
-                {t('auth.preferredLanguageLabel')} <span className="text-red-700">*</span>
-              </label>
-              <div className="relative">
-                <select
-                  id="preferredLanguage"
-                  name="preferredLanguage"
-                  value={formData.preferredLanguage}
-                  onChange={handleChange}
-                  disabled={isLoading}
-                  className="w-full min-h-[48px] sm:min-h-[50px] px-4 rounded-xl border border-[#E0DDD0] bg-white text-[#1F2A20] text-base focus:outline-none focus:ring-2 focus:ring-[#245A3A] appearance-none cursor-pointer"
-                >
-                  <option value="en">English (English)</option>
-                  <option value="hi">हिंदी (Hindi)</option>
-                  <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
-                </select>
-                <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#5B6C5D]">
-                  ▼
-                </div>
               </div>
             </div>
 
@@ -504,10 +461,10 @@ export default function SignupPage() {
                     onBlur={handleBlur}
                     placeholder={t('auth.passwordPlaceholder')}
                     disabled={isLoading}
-                    className={`w-full min-h-[48px] sm:min-h-[50px] pl-4 pr-11 rounded-xl border bg-white text-[#1F2A20] text-base placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full h-10 pl-3.5 pr-10 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
                       errors.password
                         ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                        : 'border-[#E0DDD0] focus:ring-[#245A3A] focus:border-[#245A3A]'
+                        : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
                     }`}
                     aria-invalid={errors.password ? 'true' : 'false'}
                     aria-describedby={errors.password ? 'password-error' : undefined}
@@ -556,10 +513,10 @@ export default function SignupPage() {
                     onBlur={handleBlur}
                     placeholder={t('auth.confirmPasswordPlaceholder')}
                     disabled={isLoading}
-                    className={`w-full min-h-[48px] sm:min-h-[50px] pl-4 pr-11 rounded-xl border bg-white text-[#1F2A20] text-base placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                    className={`w-full h-10 pl-3.5 pr-10 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
                       errors.confirmPassword
                         ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                        : 'border-[#E0DDD0] focus:ring-[#245A3A] focus:border-[#245A3A]'
+                        : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
                     }`}
                     aria-invalid={errors.confirmPassword ? 'true' : 'false'}
                     aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined}
@@ -619,11 +576,11 @@ export default function SignupPage() {
             </div>
 
             {/* Submit Button */}
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full min-h-[50px] sm:min-h-[54px] rounded-xl bg-[#245A3A] hover:bg-[#1a442b] active:bg-[#153622] text-white font-semibold text-base shadow-xs focus:outline-none focus:ring-2 focus:ring-[#245A3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
+                className="w-full h-11 rounded-lg bg-[#245A3A] hover:bg-[#1a442b] active:bg-[#153622] text-white font-semibold text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-[#245A3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
               >
                 {isLoading ? (
                   <>

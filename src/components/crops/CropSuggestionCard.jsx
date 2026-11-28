@@ -99,7 +99,7 @@ function getCropVisual(cropId, cropName) {
 }
 
 export default function CropSuggestionCard({ crop, farmSummary }) {
-  const { t, language } = useTranslation();
+  const { t, language, translateCropName, translateStateName, translateUnit } = useTranslation();
   const [showDetails, setShowDetails] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
 
@@ -119,7 +119,7 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
       ? crop.hindiName
       : language === 'pa' && crop.punjabiName
       ? crop.punjabiName
-      : crop.name;
+      : translateCropName(crop.name);
 
   const secondaryName = language === 'en' ? null : crop.name;
 
@@ -175,7 +175,8 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
       ? t('crops.waterHigh') || 'High'
       : t('crops.waterMedium') || 'Medium';
 
-  const durationText = crop.durationShort || crop.durationDays || '120 Days';
+  const rawDurationText = crop.durationShort || crop.durationDays || '120 Days';
+  const durationText = rawDurationText.replace(/Days?/i, translateUnit('Days'));
 
   // Target location for Mandi Price link
   const targetState = farmSummary?.state || market.state || 'Punjab';
@@ -183,7 +184,7 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
   const priceTrendsHref = `/price-trends?commodity=${encodeURIComponent(crop.name)}&state=${encodeURIComponent(targetState)}${
     targetDistrict ? `&district=${encodeURIComponent(targetDistrict)}` : ''
   }`;
-  const locationBtnLabel = targetDistrict || targetState;
+  const locationBtnLabel = targetDistrict || translateStateName(targetState);
 
   // Web Speech API Read-Aloud
   const handleListen = () => {
@@ -334,11 +335,11 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
                     ₹{Math.round(market.modalPrice).toLocaleString('en-IN')}
                   </span>
                   <span className="text-xs font-semibold text-[#5B6C5D]">
-                    / {t('crops.quintal') || 'Quintal'}
+                    / {translateUnit('Quintal')}
                   </span>
                 </div>
                 <span className="text-xs font-bold text-[#39473A] bg-white px-2 py-0.5 rounded-lg border border-[#E0DDD0]">
-                  (₹{(market.modalPrice / 100).toFixed(2)} / kg)
+                  (₹{(market.modalPrice / 100).toFixed(2)} / {translateUnit('kg')})
                 </span>
               </div>
             ) : (
@@ -379,17 +380,17 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
                   </ul>
                 )}
                 <p>
-                  <strong className="text-[#1F2A20]">Sowing Window:</strong> {crop.sowingWindow}
+                  <strong className="text-[#1F2A20]">{t('crops.sowingWindowLabel')}</strong> {crop.sowingWindow}
                 </p>
                 <p>
-                  <strong className="text-[#1F2A20]">Agronomic Tips:</strong> {crop.cultivationTips}
+                  <strong className="text-[#1F2A20]">{t('crops.agronomicTipsLabel')}</strong> {crop.cultivationTips}
                 </p>
                 <p>
-                  <strong className="text-[#1F2A20]">Rotation Role:</strong> {crop.rotationRole}
+                  <strong className="text-[#1F2A20]">{t('crops.rotationRoleLabel')}</strong> {crop.rotationRole}
                 </p>
                 {crop.sourceReference && (
                   <p className="text-[11px] text-[#5B6C5D] pt-1.5 border-t border-[#E0DDD0]">
-                    <strong>Source:</strong> {crop.sourceReference}{' '}
+                    <strong>{t('crops.sourceLabel')}</strong> {crop.sourceReference}{' '}
                     {crop.sourceUrl && (
                       <a
                         href={crop.sourceUrl}
@@ -397,7 +398,7 @@ export default function CropSuggestionCard({ crop, farmSummary }) {
                         rel="noopener noreferrer"
                         className="text-[#245A3A] hover:underline font-semibold"
                       >
-                        [Portal ↗]
+                        {t('crops.portalLink')}
                       </a>
                     )}
                   </p>

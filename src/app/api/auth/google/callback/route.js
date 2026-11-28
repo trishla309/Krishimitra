@@ -101,6 +101,8 @@ export async function GET(request) {
         await user.save();
       }
     } else {
+      const cookieLocale = request.cookies.get('km_locale')?.value;
+      const preferredLanguage = ['en', 'hi', 'pa'].includes(cookieLocale) ? cookieLocale : 'hi';
       // Create new user authenticated via Google
       user = await User.create({
         fullName: name || 'Farmer',
@@ -109,7 +111,7 @@ export async function GET(request) {
         avatar: picture || '',
         authProvider: 'google',
         role: 'farmer',
-        preferredLanguage: 'hi',
+        preferredLanguage,
       });
     }
 

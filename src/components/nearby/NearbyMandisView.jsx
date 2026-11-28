@@ -17,7 +17,7 @@ const MandiMap = dynamic(() => import('./MandiMap'), {
 });
 
 export default function NearbyMandisView({ initialData, user, farmProfile }) {
-  const { t, language } = useTranslation();
+  const { t, language, translateCropName, translateStateName, translateUnit } = useTranslation();
 
   const formatShortDate = (dateStr) => {
     if (!dateStr) return '';
@@ -200,7 +200,10 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#E0DDD0]">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#245A3A]/10 text-xs font-semibold text-[#245A3A]">
-            <span>📍</span> {userLocation.state ? `${userLocation.district ? `${userLocation.district}, ` : ''}${userLocation.state}` : 'Local APMC Selling Hub'}
+            <span>📍</span>{' '}
+            {userLocation.state
+              ? `${userLocation.district ? `${userLocation.district}, ` : ''}${translateStateName(userLocation.state)}`
+              : t('selling.localApmcHub')}
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2A20]">
             {t('nav.nearbyMandis') || 'Best Mandi Near Me'}
@@ -214,7 +217,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D9A441] hover:bg-[#c49132] text-[#1F2A20] font-bold text-xs transition-colors shadow-xs"
             >
               <span>⚙️</span>
-              <span>Set Your Farm Location</span>
+              <span>{t('selling.setFarmLocation')}</span>
             </Link>
           )}
         </div>
@@ -242,7 +245,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                     : 'bg-[#F4F3E8] text-[#39473A] hover:bg-[#E0DDD0]'
                 }`}
               >
-                {crop}
+                {translateCropName(crop)}
               </button>
             ))}
           </div>
@@ -265,7 +268,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
               type="submit"
               className="px-4 py-2 rounded-xl bg-[#245A3A] hover:bg-[#1a442b] text-white text-xs sm:text-sm font-bold cursor-pointer"
             >
-              Go
+              {t('selling.goBtn')}
             </button>
           </form>
         </div>
@@ -287,7 +290,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                     : 'bg-[#FAF9F3] text-[#39473A] border-[#E0DDD0] hover:bg-[#F4F3E8]'
                 }`}
               >
-                {qty} Qtl
+                {qty} {translateUnit('Qtl')}
               </button>
             ))}
             <input
@@ -323,7 +326,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
         <div className="bg-white rounded-2xl border border-[#E0DDD0] p-16 flex flex-col items-center justify-center space-y-3">
           <div className="w-8 h-8 border-4 border-[#245A3A] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs sm:text-sm font-semibold text-[#5B6C5D]">
-            Finding best local mandis for {selectedCrop}...
+            {t('selling.findingMandis', { crop: translateCropName(selectedCrop) })}
           </p>
         </div>
       ) : enrichedMandis.length > 0 ? (
@@ -357,10 +360,10 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                     )}
                   </div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-[#1F2A20]">
-                    {activeMandi.market} Mandi
+                    {activeMandi.market} {t('selling.mandiSuffix')}
                   </h2>
                   <p className="text-xs font-semibold text-[#5B6C5D]">
-                    {activeMandi.district}, {activeMandi.state} • 📅 {activeMandi.arrivalDate}
+                    {activeMandi.district}, {translateStateName(activeMandi.state)} • 📅 {activeMandi.arrivalDate}
                   </p>
                 </div>
 
@@ -383,15 +386,15 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
               <div className="p-4 rounded-xl bg-[#FAF9F3] border border-[#E0DDD0] flex items-baseline justify-between">
                 <div>
                   <span className="text-[11px] font-bold text-[#5B6C5D] uppercase block">
-                    {t('selling.todaysModalRate') || "Today's Modal Rate"} ({selectedCrop})
+                    {t('selling.todaysModalRate') || "Today's Modal Rate"} ({translateCropName(selectedCrop)})
                   </span>
                   <span className="text-2xl sm:text-3xl font-black text-[#245A3A] font-mono">
                     ₹{Math.round(activeMandi.modalPrice).toLocaleString('en-IN')}
                   </span>
-                  <span className="text-xs font-semibold text-[#5B6C5D]"> / Quintal</span>
+                  <span className="text-xs font-semibold text-[#5B6C5D]"> / {translateUnit('Quintal')}</span>
                 </div>
                 <span className="text-sm font-extrabold text-[#1F2A20] bg-white px-2.5 py-1 rounded-lg border border-[#E0DDD0]">
-                  ₹{(activeMandi.modalPrice / 100).toFixed(2)} / kg
+                  ₹{(activeMandi.modalPrice / 100).toFixed(2)} / {translateUnit('kg')}
                 </span>
               </div>
 
@@ -402,7 +405,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                     {t('selling.distanceLabel') || 'Distance'}
                   </span>
                   <span className="text-sm sm:text-base font-extrabold text-[#1F2A20]">
-                    ~{activeMandi.approxDistanceKm} km
+                    ~{activeMandi.approxDistanceKm} {translateUnit('km')}
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-[#F4F3E8] border border-[#E0DDD0]">
@@ -452,11 +455,12 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
         <div className="bg-white rounded-2xl border border-[#E0DDD0] p-12 text-center space-y-3">
           <span className="text-3xl">🌾</span>
           <p className="text-sm font-bold text-[#1F2A20]">
-            No local mandis found for {selectedCrop} in {userLocation.state || 'your state'}.
+            {t('selling.noMandisFound', {
+              crop: translateCropName(selectedCrop),
+              state: translateStateName(userLocation.state || ''),
+            })}
           </p>
-          <p className="text-xs text-[#5B6C5D]">
-            Try tapping another crop above or searching a different commodity.
-          </p>
+          <p className="text-xs text-[#5B6C5D]">{t('selling.tryAnotherCrop')}</p>
         </div>
       )}
 
@@ -465,9 +469,12 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
         <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E0DDD0] shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-bold text-[#1F2A20]">
-              All Local {userLocation.state || ''} Mandis ({enrichedMandis.length})
+              {t('selling.allLocalMandis', {
+                state: translateStateName(userLocation.state || ''),
+                count: enrichedMandis.length,
+              })}
             </h2>
-            <span className="text-xs text-[#5B6C5D]">Tap any card to view on map</span>
+            <span className="text-xs text-[#5B6C5D]">{t('selling.tapCardHint')}</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -507,7 +514,9 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                   </div>
 
                   <div>
-                    <h3 className="font-extrabold text-base text-[#1F2A20]">{mandi.market} Mandi</h3>
+                    <h3 className="font-extrabold text-base text-[#1F2A20]">
+                      {mandi.market} {t('selling.mandiSuffix')}
+                    </h3>
                   </div>
 
                   <div className="flex items-baseline justify-between pt-1 border-t border-[#E0DDD0]">
@@ -516,7 +525,7 @@ export default function NearbyMandisView({ initialData, user, farmProfile }) {
                         {t('selling.modalRateLabel') || 'Modal Rate'}
                       </span>
                       <span className="text-lg font-black text-[#245A3A]">
-                        ₹{Math.round(mandi.modalPrice).toLocaleString('en-IN')}/Qtl
+                        ₹{Math.round(mandi.modalPrice).toLocaleString('en-IN')}/{translateUnit('Qtl')}
                       </span>
                     </div>
                     <div className="text-right">

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/i18n/LanguageContext';
+import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
 
 export default function DashboardSidebar({ user }) {
   const pathname = usePathname();
@@ -151,11 +152,8 @@ export default function DashboardSidebar({ user }) {
     <>
       {/* Mobile Header Bar */}
       <div className="lg:hidden bg-white border-b border-[#E0DDD0] p-4 flex items-center justify-between sticky top-0 z-40">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#245A3A] text-white flex items-center justify-center font-bold text-sm shadow-xs">
-            KM
-          </div>
-          <span className="font-bold text-base text-[#1F2A20]">KrishiMitra</span>
+        <Link href="/" className="flex items-center">
+          <KrishiMitraLogo theme="light" size="sm" />
         </Link>
         <div className="flex items-center gap-2">
           {/* Global Mobile Language Switcher */}
@@ -202,11 +200,8 @@ export default function DashboardSidebar({ user }) {
           <div className="w-72 bg-white h-full shadow-2xl flex flex-col justify-between p-5 animate-in slide-in-from-left duration-200">
             <div className="space-y-5">
               <div className="flex items-center justify-between pb-3 border-b border-[#E0DDD0]">
-                <Link href="/" className="flex items-center gap-2" onClick={() => setIsMobileOpen(false)}>
-                  <div className="w-8 h-8 rounded-lg bg-[#245A3A] text-white flex items-center justify-center font-bold text-sm">
-                    KM
-                  </div>
-                  <span className="font-bold text-base text-[#1F2A20]">KrishiMitra</span>
+                <Link href="/" className="flex items-center" onClick={() => setIsMobileOpen(false)}>
+                  <KrishiMitraLogo theme="light" size="sm" />
                 </Link>
                 <button
                   type="button"
@@ -284,22 +279,13 @@ export default function DashboardSidebar({ user }) {
         <div className={isCollapsed ? 'p-3 space-y-5' : 'p-6 space-y-5'}>
           {/* Logo / Brand Header + Collapse Toggle */}
           <div className={`flex items-center ${isCollapsed ? 'flex-col gap-3' : 'justify-between gap-2'}`}>
-            <Link href="/" className="flex items-center gap-3 group" title="KrishiMitra">
-              <div className="w-10 h-10 rounded-xl bg-[#245A3A] text-white flex items-center justify-center shadow-sm group-hover:bg-[#1a442b] transition-colors shrink-0">
-                <svg className="w-5 h-5 text-[#D9A441]" fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-.778.099-1.533.284-2.253" />
-                </svg>
-              </div>
-              {!isCollapsed && (
-                <div>
-                  <span className="text-xl font-bold tracking-tight text-[#1F2A20]">
-                    Krishi<span className="text-[#245A3A]">Mitra</span>
-                  </span>
-                  <p className="text-[10px] text-[#4F7D45] uppercase tracking-wider font-semibold">
-                    {t('common.farmerPortal') || 'Farmer Portal'}
-                  </p>
-                </div>
-              )}
+            <Link href="/" className="flex items-center group" title="KrishiMitra">
+              <KrishiMitraLogo
+                iconOnly={isCollapsed}
+                theme="light"
+                size={isCollapsed ? 38 : 'md'}
+                subtitle={!isCollapsed ? t('common.farmerPortal') || 'Farmer Portal' : ''}
+              />
             </Link>
 
             <button

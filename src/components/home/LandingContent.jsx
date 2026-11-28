@@ -4,28 +4,32 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslation } from '@/i18n/LanguageContext';
+import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
 
-export default function LandingContent() {
-  const { t } = useTranslation();
+export default function LandingContent({ featuredMandi = null }) {
+  const { language, setLanguage, t, translateCropName, translateStateName } = useTranslation();
   const [openFaq, setOpenFaq] = useState(0);
 
+  const mandiCard = featuredMandi || {
+    market: 'Khanna APMC',
+    state: 'Punjab',
+    commodity: 'Wheat',
+    variety: 'PBW-826',
+    modalPrice: 2480,
+    priceChange: null,
+  };
+
+  const langOptions = [
+    { code: 'en', label: 'English' },
+    { code: 'hi', label: 'हिन्दी' },
+    { code: 'pa', label: 'ਪੰਜਾਬੀ' },
+  ];
+
   const faqs = [
-    {
-      q: 'How do I check today\'s Khanna or Ludhiana mandi rates?',
-      a: 'Simply click on "Mandi Prices" from the navigation. You can filter by state (Punjab), select your district (Ludhiana), and search any crop (like Wheat PBW-826 or Paddy) to see today\'s official modal, minimum, and maximum prices.',
-    },
-    {
-      q: 'How does the AI Crop Doctor diagnose crop diseases from photos?',
-      a: 'Navigate to "AI Crop Doctor", upload or take a clear photo of the affected leaf or stem. Our multimodal AI analyzes symptoms (like yellow rust, blight, or pest damage) and provides certified ICAR/PAU spray dosage recommendations instantly.',
-    },
-    {
-      q: 'Is KrishiMitra completely free to use for farmers?',
-      a: 'Yes, KrishiMitra is 100% free with zero subscription fees or hidden costs for farmers, FPOs, and agricultural students across India.',
-    },
-    {
-      q: 'How does the Soil & Crop Advisory determine which crops to suggest?',
-      a: 'It evaluates your farm\'s soil classification (like Alluvial, Black, or Loamy soil), current season (Rabi, Kharif, Zaid), and regional rainfall to recommend crops that deliver the highest yield and market profitability.',
-    },
+    { q: t('landing.faq1Q'), a: t('landing.faq1A') },
+    { q: t('landing.faq2Q'), a: t('landing.faq2A') },
+    { q: t('landing.faq3Q'), a: t('landing.faq3A') },
+    { q: t('landing.faq4Q'), a: t('landing.faq4A') },
   ];
 
   return (
@@ -63,38 +67,65 @@ export default function LandingContent() {
           {/* Embedded Top Navbar (Translucent over the background) */}
           <header className="flex items-center justify-between pb-6 sm:pb-8 relative z-20">
             {/* Logo */}
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#C4F246] text-[#0C2718] flex items-center justify-center font-bold text-base sm:text-lg shadow-md group-hover:scale-105 transition-transform">
-                🌱
-              </div>
-              <span className="text-xl sm:text-2xl font-black tracking-tight text-white font-sans drop-shadow-sm">
-                Krishi<span className="text-[#C4F246]">Mitra</span>
-              </span>
+            <Link href="/" className="flex items-center">
+              <KrishiMitraLogo theme="dark" size="md" />
             </Link>
 
             {/* Nav Links */}
-            <nav className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-white/90 drop-shadow-sm" aria-label="Hero Navigation">
-              <Link href="/mandi-prices" className="hover:text-[#C4F246] transition-colors">
-                Mandi Prices
+            <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-white/90 drop-shadow-sm" aria-label="Hero Navigation">
+              <Link href="/mandi-prices" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+                {t('nav.mandiPrices') || "Today's Rates"}
               </Link>
-              <Link href="/crop-doctor" className="hover:text-[#C4F246] transition-colors">
-                Photo Check
+              <Link href="/crop-doctor" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+                {t('nav.doctor') || 'Crop Doctor'}
               </Link>
-              <Link href="/crop-suggestions" className="hover:text-[#C4F246] transition-colors">
-                Crop Suggestions
+              <Link href="/crop-suggestions" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+                {t('nav.cropSuggestions') || 'What to Sow?'}
               </Link>
-              <Link href="/nearby-mandis" className="hover:text-[#C4F246] transition-colors">
-                Nearby Mandi Comparison
+              <Link href="/nearby-mandis" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+                {t('nav.nearbyMandis') || 'Best Mandi Near Me'}
               </Link>
             </nav>
 
-            {/* Log In Button */}
-            <div className="flex items-center gap-3">
+            {/* Language Toggle + Log In & Sign Up Buttons */}
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              {/* Compact Language Toggle */}
+              <div
+                className="inline-flex items-center rounded-full bg-white/10 backdrop-blur-md border border-white/15 p-0.5"
+                role="group"
+                aria-label="Language Selector"
+              >
+                {langOptions.map((opt) => {
+                  const isActive = language === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => setLanguage(opt.code)}
+                      aria-pressed={isActive}
+                      className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
+                        isActive
+                          ? 'bg-[#C4F246] text-[#0C2718] shadow-xs'
+                          : 'text-white/85 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
               <Link
                 href="/login"
-                className="px-5 py-2 rounded-full bg-white/90 hover:bg-white text-[#0C2718] font-bold text-xs sm:text-sm backdrop-blur-sm transition-all shadow-md hover:shadow-lg"
+                className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-full border border-white/40 hover:border-white bg-white/5 hover:bg-white/15 text-white font-semibold text-xs sm:text-sm backdrop-blur-sm transition-all whitespace-nowrap"
               >
-                Log In
+                {t('nav.login') || 'Log In'}
+              </Link>
+              <Link
+                href="/signup"
+                className="px-3.5 sm:px-5 py-1.5 sm:py-2 rounded-full bg-[#C4F246] hover:bg-[#b5e634] text-[#0C2718] font-bold text-xs sm:text-sm transition-all shadow-md hover:shadow-lg whitespace-nowrap"
+              >
+                {t('nav.signup') || 'Sign Up'}
               </Link>
             </div>
           </header>
@@ -105,18 +136,22 @@ export default function LandingContent() {
               {/* Eyebrow */}
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#C4F246] font-bold text-xs tracking-wider uppercase shadow-xs">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C4F246] animate-pulse" />
-                AGRICULTURAL INTELLIGENCE PLATFORM
+                {t('landing.heroBadge') || 'LIVE MANDI RATES & FARMING GUIDE'}
               </div>
 
               {/* Main Tagline */}
               <h1 className="text-4xl sm:text-6xl xl:text-7xl font-black text-white tracking-tight leading-[1.08] drop-shadow-md">
-                Know Your Market.<br />
-                <span className="text-[#C4F246]">Grow Smarter.</span>
+                {t('landing.heroTitleLine1') || 'Know Your Market.'}
+                <br />
+                <span className="text-[#C4F246]">
+                  {t('landing.heroTitleLine2') || 'Grow Smarter.'}
+                </span>
               </h1>
 
               {/* Supporting Text */}
               <p className="text-base sm:text-lg lg:text-xl text-white/90 max-w-xl leading-relaxed font-normal drop-shadow-sm">
-                Mandi prices, crop recommendations and market insights — everything you need to make more informed farming decisions.
+                {t('landing.heroSubtitle') ||
+                  'Mandi prices, crop recommendations and market insights — everything you need to make more informed farming decisions.'}
               </p>
 
               {/* Primary CTA */}
@@ -125,24 +160,49 @@ export default function LandingContent() {
                   href="/mandi-prices"
                   className="px-8 py-3.5 sm:py-4 rounded-full bg-[#C4F246] hover:bg-[#b5e634] text-[#0C2718] font-black text-sm sm:text-base inline-flex items-center gap-2.5 shadow-lg shadow-[#C4F246]/25 hover:shadow-[#C4F246]/40 hover:-translate-y-0.5 transition-all cursor-pointer"
                 >
-                  <span>Get Started</span>
+                  <span>{t('landing.heroCta') || 'Get Started'}</span>
                   <span className="text-lg leading-none">→</span>
                 </Link>
               </div>
             </div>
 
-            {/* Subtle Floating Product Insight (Real application data) on the right */}
+            {/* Subtle Floating Product Insight (Live MongoDB data) on the right */}
             <div className="hidden lg:flex flex-col items-end gap-3 pb-2">
-              <div className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-black/40 backdrop-blur-md border border-white/15 text-white shadow-2xl hover:bg-black/50 transition-colors">
+              <Link
+                href="/mandi-prices"
+                className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-black/40 backdrop-blur-md border border-white/15 text-white shadow-2xl hover:bg-black/55 transition-colors"
+              >
                 <div className="w-2.5 h-2.5 rounded-full bg-[#C4F246] animate-ping" />
                 <div className="text-xs">
-                  <div className="font-semibold text-white/95">Khanna APMC • Punjab</div>
-                  <div className="text-white/70">
-                    Wheat (PBW-826) Modal: <span className="font-bold text-[#C4F246]">₹2,480/Qtl</span>{' '}
-                    <span className="text-emerald-400 font-bold">▲ +₹65</span>
+                  <div className="font-semibold text-white/95">
+                    {mandiCard.market} • {translateStateName(mandiCard.state)}
+                  </div>
+                  <div className="text-white/75 mt-0.5">
+                    {translateCropName(mandiCard.commodity)}
+                    {mandiCard.variety ? ` (${mandiCard.variety})` : ''}{' '}
+                    {t('landing.modalLabel') || 'Modal'}:{' '}
+                    <span className="font-bold text-[#C4F246]">
+                      ₹{Number(mandiCard.modalPrice).toLocaleString('en-IN')}
+                      {t('landing.perQtl') || '/Qtl'}
+                    </span>{' '}
+                    {typeof mandiCard.priceChange === 'number' && mandiCard.priceChange !== 0 ? (
+                      <span
+                        className={`font-bold ${
+                          mandiCard.priceChange > 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}
+                      >
+                        {mandiCard.priceChange > 0
+                          ? `▲ +₹${mandiCard.priceChange}`
+                          : `▼ -₹${Math.abs(mandiCard.priceChange)}`}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-400 font-bold">
+                        • {t('landing.liveLabel') || 'Live'}
+                      </span>
+                    )}
                   </div>
                 </div>
-              </div>
+              </Link>
             </div>
           </div>
         </div>
@@ -160,14 +220,14 @@ export default function LandingContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-3">
             <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
-              Our Achievements
+              {t('landing.achievementsBadge')}
             </span>
             <h2 className="text-2xl sm:text-4xl font-black text-[#112417] tracking-tight leading-tight">
-              The Relentless Efforts And Achievements Of Our Farmers
+              {t('landing.achievementsTitle')}
             </h2>
           </div>
           <div className="lg:col-span-5 text-xs sm:text-sm text-[#5B6C5D] leading-relaxed pt-2">
-            KrishiMitra provides verified APMC mandi prices, AI-driven leaf diagnosis, and PAU Ludhiana agronomic advisory to eliminate distress selling and protect agricultural yields across India.
+            {t('landing.achievementsDesc')}
           </div>
         </div>
 
@@ -175,27 +235,21 @@ export default function LandingContent() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-8 pt-4 border-t border-stone-100">
           <div className="space-y-1.5">
             <div className="text-3xl sm:text-5xl font-black text-[#112417] tracking-tight">500+</div>
-            <p className="text-xs text-[#5B6C5D] leading-snug">
-              Official mandis tracked with daily wholesale arrival rates
-            </p>
+            <p className="text-xs text-[#5B6C5D] leading-snug">{t('landing.stat1Desc')}</p>
           </div>
           <div className="space-y-1.5">
             <div className="text-3xl sm:text-5xl font-black text-[#112417] tracking-tight">20+</div>
-            <p className="text-xs text-[#5B6C5D] leading-snug">
-              Key agricultural commodities with 30-day price trend analysis
-            </p>
+            <p className="text-xs text-[#5B6C5D] leading-snug">{t('landing.stat2Desc')}</p>
           </div>
           <div className="space-y-1.5">
             <div className="text-3xl sm:text-5xl font-black text-[#112417] tracking-tight">94%</div>
-            <p className="text-xs text-[#5B6C5D] leading-snug">
-              Verified leaf disease detection accuracy using Gemini vision
-            </p>
+            <p className="text-xs text-[#5B6C5D] leading-snug">{t('landing.stat3Desc')}</p>
           </div>
           <div className="space-y-1.5">
-            <div className="text-3xl sm:text-5xl font-black text-[#112417] tracking-tight">100% Free</div>
-            <p className="text-xs text-[#5B6C5D] leading-snug">
-              Dedicated to farmers, FPOs, and students with zero subscriptions
-            </p>
+            <div className="text-3xl sm:text-5xl font-black text-[#112417] tracking-tight">
+              {t('landing.stat4Value')}
+            </div>
+            <p className="text-xs text-[#5B6C5D] leading-snug">{t('landing.stat4Desc')}</p>
           </div>
         </div>
       </section>
@@ -206,10 +260,10 @@ export default function LandingContent() {
       <section className="space-y-8 sm:space-y-10" id="features">
         <div className="space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
-            Innovative Features
+            {t('landing.featuresBadge')}
           </span>
           <h2 className="text-2xl sm:text-4xl font-black text-[#112417] tracking-tight">
-            Farming Solutions For Optimal Yield And Sustainability
+            {t('landing.featuresTitle')}
           </h2>
         </div>
 
@@ -218,12 +272,12 @@ export default function LandingContent() {
           <div className="rounded-[2rem] bg-white border border-stone-200 p-6 flex flex-col justify-between shadow-xs hover:shadow-xl transition-all group">
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-[#112417] group-hover:text-[#0C2718] transition-colors">
-                Precision Mandi Tracking
+                {t('landing.featureCard1')}
               </h3>
               <Link
                 href="/mandi-prices"
                 className="w-10 h-10 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:bg-[#C4F246] hover:text-[#0C2718] hover:border-[#C4F246] transition-colors"
-                aria-label="Open Mandi Prices"
+                aria-label={t('nav.mandiPrices')}
               >
                 ↗
               </Link>
@@ -243,12 +297,12 @@ export default function LandingContent() {
           <div className="rounded-[2rem] bg-[#0C2718] text-white p-6 flex flex-col justify-between shadow-xl hover:shadow-2xl transition-all group">
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-white group-hover:text-[#C4F246] transition-colors">
-                Gemini AI Crop Doctor
+                {t('landing.featureCard2')}
               </h3>
               <Link
                 href="/crop-doctor"
                 className="w-10 h-10 rounded-full bg-[#C4F246] text-[#0C2718] flex items-center justify-center font-bold hover:scale-110 transition-transform"
-                aria-label="Open AI Crop Doctor"
+                aria-label={t('nav.doctor')}
               >
                 ↗
               </Link>
@@ -268,12 +322,12 @@ export default function LandingContent() {
           <div className="rounded-[2rem] bg-white border border-stone-200 p-6 flex flex-col justify-between shadow-xs hover:shadow-xl transition-all group">
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-[#112417] group-hover:text-[#0C2718] transition-colors">
-                Soil &amp; Nearby Mandi Advisory
+                {t('landing.featureCard3')}
               </h3>
               <Link
                 href="/crop-suggestions"
                 className="w-10 h-10 rounded-full border border-stone-300 flex items-center justify-center text-stone-700 hover:bg-[#C4F246] hover:text-[#0C2718] hover:border-[#C4F246] transition-colors"
-                aria-label="Open Soil Advisory"
+                aria-label={t('nav.cropSuggestions')}
               >
                 ↗
               </Link>
@@ -309,17 +363,17 @@ export default function LandingContent() {
           {/* Floating White Card Inside Bottom of Image */}
           <div className="absolute bottom-5 left-5 right-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xl space-y-3">
             <span className="inline-block px-2.5 py-0.5 rounded-md bg-[#EAF9BE] text-[#416209] font-bold text-[10px] uppercase">
-              Field Diagnostics
+              {t('landing.fieldDiagnostics')}
             </span>
             <p className="text-xs sm:text-sm text-[#112417] font-medium leading-relaxed">
-              Instant leaf disease detection with verified PAU Ludhiana certified spray remedies to protect harvest yields.
+              {t('landing.fieldDiagnosticsDesc')}
             </p>
             <div>
               <Link
                 href="/crop-doctor"
                 className="inline-block px-5 py-2.5 rounded-xl bg-[#C4F246] hover:bg-[#b5e634] text-[#0C2718] font-bold text-xs transition-colors shadow-xs"
               >
-                Scan Plant with Camera →
+                {t('landing.scanPlantCta')}
               </Link>
             </div>
           </div>
@@ -329,28 +383,26 @@ export default function LandingContent() {
         <div className="lg:col-span-6 rounded-[2rem] bg-[#0C2718] text-white p-8 sm:p-12 flex flex-col justify-between shadow-2xl relative overflow-hidden">
           <div className="space-y-4">
             <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
-              Result of Using
+              {t('landing.resultBadge')}
             </span>
             <h3 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-              Enhancing Agriculture With Innovative Market Ideas
+              {t('landing.resultTitle')}
             </h3>
             <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
-              We empower farmers with daily APMC modal rates, price spread comparisons across neighboring mandis, and scientific crop selection to make agriculture more profitable and sustainable.
+              {t('landing.resultDesc')}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-6 pt-8 border-t border-white/10 mt-8">
             <div className="space-y-1">
               <div className="text-3xl sm:text-5xl font-black text-[#C4F246]">15%</div>
-              <p className="text-xs text-white/80">
-                Average boost in crop realization by avoiding distress mandi sales
-              </p>
+              <p className="text-xs text-white/80">{t('landing.resultStat1Desc')}</p>
             </div>
             <div className="space-y-1">
-              <div className="text-3xl sm:text-5xl font-black text-[#C4F246]">0 Hrs</div>
-              <p className="text-xs text-white/80">
-                Time wasted driving blindly to distant mandis with lower prices
-              </p>
+              <div className="text-3xl sm:text-5xl font-black text-[#C4F246]">
+                {t('landing.resultStat2Value')}
+              </div>
+              <p className="text-xs text-white/80">{t('landing.resultStat2Desc')}</p>
             </div>
           </div>
         </div>
@@ -362,10 +414,10 @@ export default function LandingContent() {
       <section className="space-y-10">
         <div className="space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
-            Why Choose Us
+            {t('landing.whyBadge')}
           </span>
           <h2 className="text-2xl sm:text-4xl font-black text-[#112417] tracking-tight">
-            Benefits Gained From Using KrishiMitra's Solutions
+            {t('landing.whyTitle')}
           </h2>
         </div>
 
@@ -374,60 +426,48 @@ export default function LandingContent() {
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               ⚡
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">Real-Time APMC Mandi Tracking</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Official Agmarknet wholesale rates with daily modal, minimum, and maximum prices updated every morning.
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b1Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b1Desc')}</p>
           </div>
 
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               🌿
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">AI Crop Disease Diagnosis</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Snap a leaf photo to diagnose yellow rust, fungal blight, and pest attacks with instant treatment dosages.
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b2Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b2Desc')}</p>
           </div>
 
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               📈
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">Price Trend Forecasting</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Machine learning models analyze seasonal cycles and arrival volumes to help you decide whether to hold or harvest.
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b3Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b3Desc')}</p>
           </div>
 
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               📍
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">Nearby Mandi Spread Comparison</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Compare prices across neighboring markets (Khanna vs Ludhiana) to identify which mandi yields the highest net return.
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b4Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b4Desc')}</p>
           </div>
 
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               🌾
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">Soil &amp; Climate Advisory</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Tailored agronomy guidance aligned with your Punjab district soil parameters and seasonal suitability.
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b5Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b5Desc')}</p>
           </div>
 
           <div className="space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#EAF9BE] text-[#416209] flex items-center justify-center font-bold text-xl shadow-xs">
               🌐
             </div>
-            <h3 className="font-bold text-lg text-[#112417]">Multilingual Access</h3>
-            <p className="text-xs text-[#5B6C5D] leading-relaxed">
-              Built natively for Indian farmers with one-click switching between English, Hindi (हिंदी), and Punjabi (ਪੰਜਾਬੀ).
-            </p>
+            <h3 className="font-bold text-lg text-[#112417]">{t('landing.b6Title')}</h3>
+            <p className="text-xs text-[#5B6C5D] leading-relaxed">{t('landing.b6Desc')}</p>
           </div>
         </div>
       </section>
@@ -455,17 +495,17 @@ export default function LandingContent() {
         <div className="relative z-10 w-full max-w-7xl mx-auto px-6 md:px-12 py-16 md:py-24">
           <div className="max-w-xl space-y-6">
             <span className="inline-block px-3.5 py-1 rounded-full bg-[#C4F246] text-[#0C2718] font-bold text-xs uppercase tracking-wider shadow-sm">
-              Ready to Grow
+              {t('landing.readyBadge')}
             </span>
             <h2 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-sm">
-              Are You Prepared To Transform Your Farming Methods?
+              {t('landing.readyTitle')}
             </h2>
             <div className="pt-2">
               <Link
                 href="/mandi-prices"
                 className="inline-block px-8 py-3.5 sm:py-4 rounded-xl bg-[#C4F246] hover:bg-[#b5e634] text-[#0C2718] font-extrabold text-sm sm:text-base shadow-lg shadow-[#C4F246]/25 hover:shadow-[#C4F246]/40 hover:-translate-y-0.5 transition-all"
               >
-                Explore Mandi Tracking Free
+                {t('landing.readyCta')}
               </Link>
             </div>
           </div>
@@ -479,10 +519,10 @@ export default function LandingContent() {
         <section className="space-y-8 max-w-4xl mx-auto" id="faq">
         <div className="text-center space-y-2">
           <h2 className="text-2xl sm:text-4xl font-black text-[#112417] tracking-tight">
-            Frequently Asked Questions
+            {t('landing.faqTitle')}
           </h2>
           <p className="text-xs sm:text-sm text-[#5B6C5D]">
-            Common questions about mandi tracking, disease scanning, and farmer tools.
+            {t('landing.faqSubtitle')}
           </p>
         </div>
 
@@ -529,25 +569,18 @@ export default function LandingContent() {
           <div className="py-10 sm:py-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 lg:gap-10 text-xs sm:text-sm text-white/70">
             {/* Column 1: Brand & Trust */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-[#b9e937] text-[#0d2415] flex items-center justify-center font-bold text-sm shadow-xs">
-                  🌱
-                </div>
-                <span className="text-lg font-black tracking-tight text-white font-sans">
-                  Krishi<span className="text-[#b9e937]">Mitra</span>
-                </span>
-              </div>
+              <KrishiMitraLogo theme="dark" size="sm" />
               <p className="text-[#b9e937] font-bold text-xs tracking-wide">
-                Smart Farming. Better Harvests.
+                {t('landing.footerTagline')}
               </p>
               <p className="text-white/70 text-xs leading-relaxed max-w-sm">
-                Dedicated agricultural intelligence platform providing verified APMC rates and crop advisory.
+                {t('landing.footerDesc')}
               </p>
               <div className="pt-2 border-t border-white/10 space-y-1.5 text-xs">
                 <div className="flex items-center gap-1.5 text-white/80 font-medium">
-                  <span>📞 Helpline:</span>
+                  <span>📞 {t('landing.footerHelpline')}</span>
                   <span className="text-white font-mono font-semibold">1800-XXX-XXXX</span>
-                  <span className="text-[10px] text-white/50">(Toll-Free)</span>
+                  <span className="text-[10px] text-white/50">{t('landing.footerTollFree')}</span>
                 </div>
                 <div>
                   <a
@@ -559,7 +592,7 @@ export default function LandingContent() {
                     <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                       <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2m.01 1.67c4.54 0 8.24 3.7 8.24 8.24 0 2.2-.86 4.26-2.42 5.82a8.18 8.18 0 0 1-5.82 2.41h-.01c-1.43 0-2.82-.38-4.04-1.1l-.29-.17-3.11.82.83-3.03-.19-.3a8.21 8.21 0 0 1-1.26-4.45c0-4.54 3.7-8.24 8.24-8.24m4.52 11.64c-.25-.13-1.47-.72-1.7-.81-.23-.08-.39-.13-.56.13-.17.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.13-1.06-.39-2.02-1.25-.75-.67-1.25-1.5-1.4-1.75-.14-.25-.02-.39.11-.51.11-.11.25-.29.38-.44.12-.14.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.13-.56-1.35-.77-1.85-.2-.49-.41-.42-.56-.43h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.44 1.03 2.61c.13.17 1.77 2.7 4.29 3.78.6.26 1.07.41 1.44.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.15-1.18-.06-.12-.22-.19-.47-.32z" />
                     </svg>
-                    <span>WhatsApp Support</span>
+                    <span>{t('landing.footerWhatsapp')}</span>
                   </a>
                 </div>
               </div>
@@ -567,46 +600,52 @@ export default function LandingContent() {
 
             {/* Column 2: Services */}
             <div className="space-y-3">
-              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">Services</h4>
+              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">
+                {t('landing.footerServices')}
+              </h4>
               <ul className="space-y-2 text-white/75">
-                <li><Link href="/mandi-prices" className="hover:text-[#b9e937] transition-colors">Mandi Prices</Link></li>
-                <li><Link href="/crop-doctor" className="hover:text-[#b9e937] transition-colors">AI Crop Doctor</Link></li>
-                <li><Link href="/crop-suggestions" className="hover:text-[#b9e937] transition-colors">Crop Advisory</Link></li>
-                <li><Link href="/nearby-mandis" className="hover:text-[#b9e937] transition-colors">Nearby Mandis</Link></li>
+                <li><Link href="/mandi-prices" className="hover:text-[#b9e937] transition-colors">{t('nav.mandiPrices')}</Link></li>
+                <li><Link href="/crop-doctor" className="hover:text-[#b9e937] transition-colors">{t('nav.doctor')}</Link></li>
+                <li><Link href="/crop-suggestions" className="hover:text-[#b9e937] transition-colors">{t('nav.cropSuggestions')}</Link></li>
+                <li><Link href="/nearby-mandis" className="hover:text-[#b9e937] transition-colors">{t('nav.nearbyMandis')}</Link></li>
               </ul>
             </div>
 
             {/* Column 3: Resources */}
             <div className="space-y-3">
-              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">Resources</h4>
+              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">
+                {t('landing.footerResources')}
+              </h4>
               <ul className="space-y-2 text-white/75">
-                <li><Link href="/about" className="hover:text-[#b9e937] transition-colors">About Us</Link></li>
-                <li><Link href="/schemes" className="hover:text-[#b9e937] transition-colors">Government Schemes</Link></li>
-                <li><Link href="/#stories" className="hover:text-[#b9e937] transition-colors">Farmer Stories</Link></li>
-                <li><Link href="/#faq" className="hover:text-[#b9e937] transition-colors">Help Center</Link></li>
+                <li><Link href="/about" className="hover:text-[#b9e937] transition-colors">{t('landing.footerAbout')}</Link></li>
+                <li><Link href="/schemes" className="hover:text-[#b9e937] transition-colors">{t('landing.footerSchemes')}</Link></li>
+                <li><Link href="/#stories" className="hover:text-[#b9e937] transition-colors">{t('landing.footerStories')}</Link></li>
+                <li><Link href="/#faq" className="hover:text-[#b9e937] transition-colors">{t('landing.footerHelp')}</Link></li>
               </ul>
             </div>
 
             {/* Column 4: Account */}
             <div className="space-y-3">
-              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">Account</h4>
+              <h4 className="font-bold text-white text-xs sm:text-sm tracking-wider uppercase">
+                {t('landing.footerAccount')}
+              </h4>
               <ul className="space-y-2 text-white/75">
-                <li><Link href="/login" className="hover:text-[#b9e937] transition-colors">Farmer Portal</Link></li>
-                <li><Link href="/signup" className="hover:text-[#b9e937] transition-colors">Create Account</Link></li>
+                <li><Link href="/login" className="hover:text-[#b9e937] transition-colors">{t('common.farmerPortal')}</Link></li>
+                <li><Link href="/signup" className="hover:text-[#b9e937] transition-colors">{t('landing.footerCreateAccount')}</Link></li>
                 <li>
                   <Link href="/api/health" className="inline-flex items-center hover:text-[#b9e937] transition-colors">
                     <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse mr-2" />
-                    System Status
+                    {t('landing.footerSystemStatus')}
                   </Link>
                 </li>
-                <li><Link href="/terms" className="hover:text-[#b9e937] transition-colors">Privacy &amp; Terms</Link></li>
+                <li><Link href="/terms" className="hover:text-[#b9e937] transition-colors">{t('landing.footerPrivacy')}</Link></li>
               </ul>
             </div>
           </div>
 
           {/* 3. Slim Bottom Copyright Bar (No Language Switcher) */}
           <div className="py-5 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
-            <p>© 2026 KrishiMitra. Dedicated to India&apos;s Farmers.</p>
+            <p>{t('landing.footerCopyright')}</p>
 
             {/* Social SVG Icons */}
             <div className="flex items-center gap-2.5">
