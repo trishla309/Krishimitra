@@ -1,9 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lora } from 'next/font/google';
+import {
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  signInWithPopup,
+  updateProfile,
+} from 'firebase/auth';
+import { auth, googleProvider } from '@/lib/firebase';
+import { syncFirebaseSession, getFirebaseAuthErrorMessage } from '@/lib/firebaseAuthHelpers';
 import { useTranslation } from '@/i18n/LanguageContext';
 import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
 
@@ -21,21 +29,55 @@ export default function SignupPage() {
 
   const [formData, setFormData] = useState({
     fullName: '',
-    email: '',
     phone: '',
-    password: '',
-    confirmPassword: '',
+    otp: '',
     agreeTerms: false,
   });
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [confirmationResult, setConfirmationResult] = useState(null);
+  const [resendTimer, setResendTimer] = useState(0);
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
   const [isLoading, setIsLoading] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [serverError, setServerError] = useState(null);
+  const [otpSuccessNotice, setOtpSuccessNotice] = useState(null);
 
-  const validateField = (name, value, currentFormData = formData) => {
+  const recaptchaRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!recaptchaRef.current) {
+      recaptchaRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+        size: 'invisible',
+      });
+    }
+    return () => {
+      if (recaptchaRef.current) {
+        try {
+          recaptchaRef.current.clear();
+        } catch {
+          // Ignore cleanup errors on unmount
+        }
+        recaptchaRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (resendTimer <= 0) return;
+    const timer = setInterval(() => {
+      setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendTimer]);
+
+  const cleanPhoneDigits = formData.phone.replace(/\D/g, '');
+  const isPhoneValid = cleanPhoneDigits.length === 10;
+
+  const validateField = (name, value) => {
     let error = '';
 
     if (name === 'fullName') {
@@ -43,12 +85,6 @@ export default function SignupPage() {
         error = t('auth.validation.nameRequired');
       } else if (value.trim().length < 2) {
         error = t('auth.validation.nameMin');
-      }
-    }
-
-    if (name === 'email') {
-      if (value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        error = t('auth.validation.emailValid');
       }
     }
 
@@ -61,19 +97,10 @@ export default function SignupPage() {
       }
     }
 
-    if (name === 'password') {
-      if (!value) {
-        error = t('auth.validation.passwordRequired');
-      } else if (value.length < 8) {
-        error = t('auth.validation.passwordMin');
-      }
-    }
-
-    if (name === 'confirmPassword') {
-      if (!value) {
-        error = t('auth.validation.confirmRequired');
-      } else if (value !== currentFormData.password) {
-        error = t('auth.validation.passwordsMatch');
+    if (name === 'otp') {
+      const cleanOtp = String(value || '').replace(/\D/g, '');
+      if (!cleanOtp || cleanOtp.length !== 6) {
+        error = t('auth.otpRequired') || 'Please enter the 6-digit OTP.';
       }
     }
 
@@ -88,32 +115,23 @@ export default function SignupPage() {
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    const val = type === 'checkbox' ? checked : value;
+    let val = type === 'checkbox' ? checked : value;
 
-    const updatedFormData = { ...formData, [name]: val };
-    setFormData(updatedFormData);
-    setServerError(null);
-
-    if (name === 'preferredLanguage') {
-      setLanguage(val);
+    if (name === 'phone') {
+      val = value.replace(/\D/g, '').slice(0, 10);
+    } else if (name === 'otp') {
+      val = value.replace(/\D/g, '').slice(0, 6);
     }
+
+    setFormData((prev) => ({ ...prev, [name]: val }));
+    setServerError(null);
+    setOtpSuccessNotice(null);
 
     if (touched[name]) {
       setErrors((prev) => ({
         ...prev,
-        [name]: validateField(name, val, updatedFormData),
+        [name]: validateField(name, val),
       }));
-
-      if (name === 'password' && touched.confirmPassword) {
-        setErrors((prev) => ({
-          ...prev,
-          confirmPassword: validateField(
-            'confirmPassword',
-            updatedFormData.confirmPassword,
-            updatedFormData
-          ),
-        }));
-      }
     }
   };
 
@@ -124,66 +142,109 @@ export default function SignupPage() {
     setTouched((prev) => ({ ...prev, [name]: true }));
     setErrors((prev) => ({
       ...prev,
-      [name]: validateField(name, val, formData),
+      [name]: validateField(name, val),
     }));
+  };
+
+  const handleGoogleAuth = async () => {
+    setServerError(null);
+    setOtpSuccessNotice(null);
+    setIsGoogleLoading(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      await syncFirebaseSession(result.user, {
+        preferredLanguage: language,
+      });
+      router.push('/dashboard');
+      router.refresh();
+    } catch (err) {
+      setServerError(getFirebaseAuthErrorMessage(err));
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  };
+
+  const handleSendOtp = async () => {
+    if (!isPhoneValid) {
+      setTouched((prev) => ({ ...prev, phone: true }));
+      setErrors((prev) => ({
+        ...prev,
+        phone: validateField('phone', formData.phone),
+      }));
+      return;
+    }
+
+    setServerError(null);
+    setOtpSuccessNotice(null);
+    setIsSendingOtp(true);
+
+    try {
+      if (!recaptchaRef.current) {
+        recaptchaRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          size: 'invisible',
+        });
+      }
+      const result = await signInWithPhoneNumber(
+        auth,
+        `+91${cleanPhoneDigits}`,
+        recaptchaRef.current
+      );
+      setConfirmationResult(result);
+      setOtpSent(true);
+      setResendTimer(30);
+    } catch (err) {
+      setServerError(getFirebaseAuthErrorMessage(err));
+    } finally {
+      setIsSendingOtp(false);
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const fieldsToValidate = [
-      'fullName',
-      'email',
-      'phone',
-      'password',
-      'confirmPassword',
-      'agreeTerms',
-    ];
+    const fieldsToValidate = ['fullName', 'phone', 'agreeTerms'];
+    if (otpSent) fieldsToValidate.push('otp');
 
     const validationErrors = {};
     const newTouched = {};
 
     fieldsToValidate.forEach((field) => {
       newTouched[field] = true;
-      const err = validateField(field, formData[field], formData);
+      const err = validateField(field, formData[field]);
       if (err) validationErrors[field] = err;
     });
+
+    if (!otpSent && isPhoneValid) {
+      validationErrors.phone = t('auth.otpSendFirst') || 'Please tap Send OTP to receive your 6-digit code.';
+    }
 
     setTouched(newTouched);
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length === 0) {
+      if (!confirmationResult) {
+        setServerError(t('auth.otpSendFirst') || 'Please tap Send OTP to receive your 6-digit code.');
+        return;
+      }
+
       setIsLoading(true);
       setServerError(null);
-
       try {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            fullName: formData.fullName,
-            email: formData.email.trim() || undefined,
-            phone: formData.phone,
-            password: formData.password,
-            preferredLanguage: language,
-          }),
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-          setServerError(data.error || t('auth.registrationFailed') || 'Registration failed. Please check your details.');
-          setIsLoading(false);
-          return;
+        const userCredential = await confirmationResult.confirm(formData.otp);
+        if (formData.fullName.trim()) {
+          await updateProfile(userCredential.user, {
+            displayName: formData.fullName.trim(),
+          });
         }
-
+        await syncFirebaseSession(userCredential.user, {
+          fullName: formData.fullName.trim(),
+          preferredLanguage: language,
+        });
         router.push('/dashboard');
         router.refresh();
       } catch (err) {
-        console.error('Signup error:', err);
-        setServerError(t('auth.networkError') || 'Network error. Please try again.');
+        setServerError(getFirebaseAuthErrorMessage(err));
+      } finally {
         setIsLoading(false);
       }
     }
@@ -218,7 +279,7 @@ export default function SignupPage() {
       <div className="lg:w-[44%] lg:h-screen relative flex-1 flex flex-col justify-center bg-[#f9f9f6] text-[#1F2A20] px-6 sm:px-8 py-6 overflow-y-auto lg:overflow-hidden">
         {/* Desktop Top-Right Compact Language Toggle */}
         <div
-          className="hidden lg:inline-flex items-center p-0.5 rounded-full bg-white border border-[#E0DDD0] shadow-2xs absolute top-6 right-8 z-20"
+          className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E0DDD0] shadow-2xs absolute top-6 right-8 z-20"
           role="group"
           aria-label="Language Selector"
         >
@@ -230,10 +291,10 @@ export default function SignupPage() {
                 type="button"
                 onClick={() => setLanguage(opt.code)}
                 aria-pressed={isActive}
-                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A] ${
                   isActive
-                    ? 'bg-[#245A3A] text-white shadow-xs'
-                    : 'text-[#5B6C5D] hover:text-[#1F2A20]'
+                    ? 'bg-[#245A3A] text-white border border-[#245A3A] shadow-xs'
+                    : 'border border-gray-200 bg-gray-50/70 text-[#39473A] hover:bg-[#14532d]/10 hover:border-[#245A3A]/40 hover:text-[#14532d]'
                 }`}
               >
                 {opt.label}
@@ -274,9 +335,9 @@ export default function SignupPage() {
           </div>
         </div>
 
-        <div className="max-w-[460px] w-full mx-auto space-y-3">
+        <div className="max-w-[460px] w-full mx-auto space-y-3.5">
           {/* Header */}
-          <div className="text-center space-y-0.5">
+          <div className="text-center lg:text-left space-y-0.5">
             <h1 className="text-2xl font-bold tracking-tight text-[#14532d]">
               {t('auth.hiFarmer') || 'Hi Farmer'}
             </h1>
@@ -287,18 +348,29 @@ export default function SignupPage() {
 
           {/* Server Error Alert */}
           {serverError && (
-            <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 space-y-1 animate-in fade-in duration-200">
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 space-y-1 animate-in fade-in duration-200">
               <div className="flex items-center gap-2 font-semibold text-sm">
                 <span>⚠️</span> {serverError}
               </div>
             </div>
           )}
 
+          {/* Mock OTP Verified Notice */}
+          {otpSuccessNotice && (
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 animate-in fade-in duration-200">
+              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
+                <span>✓</span> {otpSuccessNotice}
+              </div>
+            </div>
+          )}
+
           {/* Continue with Google */}
           <div className="space-y-3">
-            <a
-              href="/api/auth/google"
-              className="w-full h-10 rounded-lg bg-white border border-gray-300 shadow-sm hover:shadow-md hover:border-gray-400 font-semibold text-sm text-gray-800 transition-all focus:outline-none focus:ring-2 focus:ring-[#245A3A] flex items-center justify-center gap-2.5 cursor-pointer group"
+            <button
+              type="button"
+              onClick={handleGoogleAuth}
+              disabled={isGoogleLoading || isLoading}
+              className="w-full h-10 rounded-lg bg-white border border-gray-300 shadow-sm hover:shadow-md hover:border-gray-400 font-semibold text-sm text-gray-800 transition-all focus:outline-none focus:ring-2 focus:ring-[#245A3A] flex items-center justify-center gap-2.5 cursor-pointer group disabled:opacity-70 disabled:cursor-wait"
             >
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -321,7 +393,7 @@ export default function SignupPage() {
               <span className="group-hover:text-[#245A3A] transition-colors">
                 {t('auth.continueWithGoogle') || 'Continue with Google'}
               </span>
-            </a>
+            </button>
 
             {/* OR Divider */}
             <div className="relative flex items-center justify-center">
@@ -334,7 +406,7 @@ export default function SignupPage() {
           </div>
 
           {/* Signup Form */}
-          <form onSubmit={handleSubmit} className="space-y-3" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
             {/* Field 1: Full Name */}
             <div className="space-y-1.5">
               <label
@@ -353,7 +425,7 @@ export default function SignupPage() {
                 onBlur={handleBlur}
                 placeholder={t('auth.fullNamePlaceholder')}
                 disabled={isLoading}
-                className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
+                className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/60 focus:outline-none focus:ring-2 transition-all ${
                   errors.fullName
                     ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
                     : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
@@ -368,186 +440,111 @@ export default function SignupPage() {
               )}
             </div>
 
-            {/* Row: Email & Phone */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Field 2: Email */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-semibold text-[#1F2A20]"
+            {/* Field 2: Mobile Phone Number with +91 & Send OTP */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="phone"
+                className="block text-sm font-semibold text-[#1F2A20]"
+              >
+                {t('auth.phoneLabel')} <span className="text-red-700">*</span>
+              </label>
+              <div
+                className={`flex items-center w-full h-10 rounded-lg border bg-white transition-all focus-within:ring-2 ${
+                  errors.phone
+                    ? 'border-red-500 focus-within:ring-red-400 focus-within:border-red-500'
+                    : 'border-gray-200 focus-within:ring-[#245A3A] focus-within:border-[#245A3A]'
+                }`}
+              >
+                <span
+                  className="inline-flex items-center px-3 h-full text-xs font-bold text-[#1F2A20] bg-gray-50 border-r border-gray-200 rounded-l-lg select-none shrink-0"
+                  aria-hidden="true"
                 >
-                  {t('auth.emailLabel')}{' '}
-                  <span className="text-xs font-normal text-[#5B6C5D]">
-                    ({t('common.optional') || 'Optional'})
-                  </span>
-                </label>
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder={t('auth.emailPlaceholder')}
-                  disabled={isLoading}
-                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
-                    errors.email
-                      ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
-                  }`}
-                  aria-invalid={errors.email ? 'true' : 'false'}
-                  aria-describedby={errors.email ? 'email-error' : undefined}
-                />
-                {errors.email && (
-                  <p id="email-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                    <span>⚠️</span> {errors.email}
-                  </p>
-                )}
-              </div>
-
-              {/* Field 3: Phone */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="phone"
-                  className="block text-sm font-semibold text-[#1F2A20]"
-                >
-                  {t('auth.phoneLabel')} <span className="text-red-700">*</span>
-                </label>
+                  +91
+                </span>
                 <input
                   id="phone"
                   name="phone"
                   type="tel"
+                  inputMode="numeric"
                   autoComplete="tel"
                   value={formData.phone}
                   onChange={handleChange}
                   onBlur={handleBlur}
                   placeholder={t('auth.phonePlaceholder')}
                   disabled={isLoading}
-                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
-                    errors.phone
-                      ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
-                  }`}
+                  className="flex-1 min-w-0 h-full px-3 bg-transparent text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/60 focus:outline-none"
                   aria-invalid={errors.phone ? 'true' : 'false'}
                   aria-describedby={errors.phone ? 'phone-error' : undefined}
                 />
-                {errors.phone && (
-                  <p id="phone-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                    <span>⚠️</span> {errors.phone}
-                  </p>
-                )}
+                <button
+                  type="button"
+                  onClick={handleSendOtp}
+                  disabled={!isPhoneValid || isLoading || isSendingOtp || (otpSent && resendTimer > 0)}
+                  className="mr-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#245A3A] text-white hover:bg-[#1a442b] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A]"
+                >
+                  {isSendingOtp ? 'Sending...' : t('auth.sendOtp') || 'Send OTP'}
+                </button>
               </div>
+              {errors.phone && (
+                <p id="phone-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
+                  <span>⚠️</span> {errors.phone}
+                </p>
+              )}
             </div>
 
-            {/* Row: Password & Confirm Password */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Field 5: Password */}
-              <div className="space-y-1.5">
+            {/* Smoothly Revealed 6-Digit OTP Box */}
+            {(otpSent || confirmationResult) && (
+              <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
                 <label
-                  htmlFor="password"
+                  htmlFor="otp"
                   className="block text-sm font-semibold text-[#1F2A20]"
                 >
-                  {t('auth.passwordLabel')} <span className="text-red-700">*</span>
+                  {t('auth.otpSentLabel') || 'Enter 6-Digit OTP'} <span className="text-red-700">*</span>
                 </label>
-                <div className="relative">
-                  <input
-                    id="password"
-                    name="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder={t('auth.passwordPlaceholder')}
-                    disabled={isLoading}
-                    className={`w-full h-10 pl-3.5 pr-10 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
-                      errors.password
-                        ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                        : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
-                    }`}
-                    aria-invalid={errors.password ? 'true' : 'false'}
-                    aria-describedby={errors.password ? 'password-error' : undefined}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#5B6C5D] hover:text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A] cursor-pointer"
-                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  >
-                    {showPassword ? (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.75" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                      </svg>
-                    ) : (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.75" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    )}
-                  </button>
+                <input
+                  id="otp"
+                  name="otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  value={formData.otp}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  placeholder={t('auth.otpPlaceholder') || 'Enter 6-digit OTP'}
+                  disabled={isLoading}
+                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm tracking-widest font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-[#5B6C5D]/60 focus:outline-none focus:ring-2 transition-all ${
+                    errors.otp
+                      ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
+                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
+                  }`}
+                  aria-invalid={errors.otp ? 'true' : 'false'}
+                  aria-describedby={errors.otp ? 'otp-error' : undefined}
+                />
+                <div className="flex items-center justify-between text-xs text-[#5B6C5D]">
+                  {resendTimer > 0 ? (
+                    <span>
+                      {t('auth.resendOtpIn', { seconds: resendTimer }) ||
+                        `Resend OTP in ${resendTimer}s`}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleSendOtp}
+                      className="font-semibold text-[#245A3A] hover:underline cursor-pointer"
+                    >
+                      {t('auth.resendOtp') || 'Resend OTP'}
+                    </button>
+                  )}
                 </div>
-                {errors.password && (
-                  <p id="password-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                    <span>⚠️</span> {errors.password}
+                {errors.otp && (
+                  <p id="otp-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
+                    <span>⚠️</span> {errors.otp}
                   </p>
                 )}
               </div>
+            )}
 
-              {/* Field 6: Confirm Password */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="confirmPassword"
-                  className="block text-sm font-semibold text-[#1F2A20]"
-                >
-                  {t('auth.confirmPasswordLabel')} <span className="text-red-700">*</span>
-                </label>
-                <div className="relative">
-                  <input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    placeholder={t('auth.confirmPasswordPlaceholder')}
-                    disabled={isLoading}
-                    className={`w-full h-10 pl-3.5 pr-10 rounded-lg border bg-white text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/50 focus:outline-none focus:ring-2 transition-all ${
-                      errors.confirmPassword
-                        ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                        : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
-                    }`}
-                    aria-invalid={errors.confirmPassword ? 'true' : 'false'}
-                    aria-describedby={errors.confirmPassword ? 'confirm-error' : undefined}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-[#5B6C5D] hover:text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A] cursor-pointer"
-                    aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  >
-                    {showConfirmPassword ? (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.75" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
-                      </svg>
-                    ) : (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth="1.75" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                    )}
-                  </button>
-                </div>
-                {errors.confirmPassword && (
-                  <p id="confirm-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                    <span>⚠️</span> {errors.confirmPassword}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Field 7: Agree Terms */}
+            {/* Agree Terms */}
             <div className="pt-1">
               <div className="flex items-start">
                 <input
@@ -558,14 +555,30 @@ export default function SignupPage() {
                   onChange={handleChange}
                   onBlur={handleBlur}
                   disabled={isLoading}
-                  className="w-4 h-4 mt-1 rounded text-[#245A3A] border-[#E0DDD0] focus:ring-[#245A3A]"
+                  className="w-4 h-4 mt-1 rounded text-[#245A3A] border-gray-300 focus:ring-[#245A3A] cursor-pointer"
                   aria-invalid={errors.agreeTerms ? 'true' : 'false'}
                 />
                 <label
                   htmlFor="agreeTerms"
-                  className="ml-2.5 block text-xs sm:text-sm text-[#39473A] leading-relaxed select-none"
+                  className="ml-2.5 block text-xs sm:text-sm text-[#39473A] leading-relaxed select-none cursor-pointer"
                 >
-                  {t('auth.agreeTermsLabel')}
+                  {t('auth.agreePrefix') || 'I agree to the'}{' '}
+                  <Link
+                    href="/#faq"
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-[#245A3A] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A] rounded"
+                  >
+                    {t('auth.platformTermsLink') || 'platform terms'}
+                  </Link>{' '}
+                  {t('auth.agreeAnd') || 'and'}{' '}
+                  <Link
+                    href="/#faq"
+                    onClick={(e) => e.stopPropagation()}
+                    className="font-semibold text-[#245A3A] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A] rounded"
+                  >
+                    {t('auth.privacyPolicyLink') || 'farmer privacy policy'}
+                  </Link>
+                  .
                 </label>
               </div>
               {errors.agreeTerms && (
@@ -627,6 +640,7 @@ export default function SignupPage() {
           </div>
         </div>
       </div>
+      <div id="recaptcha-container" />
     </div>
   );
 }

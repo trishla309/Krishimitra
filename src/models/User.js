@@ -27,7 +27,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [
         function () {
-          return this.authProvider !== 'google';
+          return this.authProvider !== 'google' && this.authProvider !== 'firebase';
         },
         'Mobile number is required',
       ],
@@ -40,7 +40,7 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [
         function () {
-          return this.authProvider !== 'google';
+          return this.authProvider === 'credentials';
         },
         'Password is required',
       ],
@@ -49,10 +49,15 @@ const UserSchema = new mongoose.Schema(
     },
     authProvider: {
       type: String,
-      enum: ['credentials', 'google'],
+      enum: ['credentials', 'google', 'phone', 'firebase'],
       default: 'credentials',
     },
     googleId: {
+      type: String,
+      sparse: true,
+      index: true,
+    },
+    firebaseUid: {
       type: String,
       sparse: true,
       index: true,
