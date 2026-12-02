@@ -5,9 +5,10 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useTranslation } from '@/i18n/LanguageContext';
 import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
+import LanguageSelector from '@/components/common/LanguageSelector';
 
 export default function LandingContent({ featuredMandi = null }) {
-  const { language, setLanguage, t, translateCropName, translateStateName } = useTranslation();
+  const { t, translateCropName, translateStateName } = useTranslation();
   const [openFaq, setOpenFaq] = useState(0);
 
   const mandiCard = featuredMandi || {
@@ -18,12 +19,6 @@ export default function LandingContent({ featuredMandi = null }) {
     modalPrice: 2480,
     priceChange: null,
   };
-
-  const langOptions = [
-    { code: 'en', label: 'English' },
-    { code: 'hi', label: 'हिन्दी' },
-    { code: 'pa', label: 'ਪੰਜਾਬੀ' },
-  ];
 
   const faqs = [
     { q: t('landing.faq1Q'), a: t('landing.faq1A') },
@@ -87,33 +82,9 @@ export default function LandingContent({ featuredMandi = null }) {
               </Link>
             </nav>
 
-            {/* Language Toggle + Log In & Sign Up Buttons */}
+            {/* Language Dropdown + Log In & Sign Up Buttons */}
             <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Compact Language Toggle */}
-              <div
-                className="inline-flex items-center rounded-full bg-white/10 backdrop-blur-md border border-white/15 p-0.5"
-                role="group"
-                aria-label="Language Selector"
-              >
-                {langOptions.map((opt) => {
-                  const isActive = language === opt.code;
-                  return (
-                    <button
-                      key={opt.code}
-                      type="button"
-                      onClick={() => setLanguage(opt.code)}
-                      aria-pressed={isActive}
-                      className={`px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold transition-all cursor-pointer ${
-                        isActive
-                          ? 'bg-[#C4F246] text-[#0C2718] shadow-xs'
-                          : 'text-white/85 hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+              <LanguageSelector glass />
 
               <Link
                 href="/login"

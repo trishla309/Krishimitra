@@ -13,18 +13,13 @@ import { auth, googleProvider } from '@/lib/firebase';
 import { syncFirebaseSession, getFirebaseAuthErrorMessage } from '@/lib/firebaseAuthHelpers';
 import { useTranslation } from '@/i18n/LanguageContext';
 import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
+import LanguageSelector from '@/components/common/LanguageSelector';
 
 const lora = Lora({ subsets: ['latin'], weight: ['600', '700'] });
 
 export default function LoginPage() {
   const router = useRouter();
-  const { t, language, setLanguage } = useTranslation();
-
-  const langOptions = [
-    { code: 'en', label: 'English' },
-    { code: 'hi', label: 'हिन्दी' },
-    { code: 'pa', label: 'ਪੰਜਾਬੀ' },
-  ];
+  const { t, language } = useTranslation();
 
   const [formData, setFormData] = useState({
     phone: '',
@@ -257,62 +252,18 @@ export default function LoginPage() {
 
       {/* ================= RIGHT COLUMN: 44% WARM OFF-WHITE LOGIN FORM ================= */}
       <div className="lg:w-[44%] lg:h-screen relative flex-1 flex flex-col justify-center bg-[#f9f9f6] text-[#1F2A20] px-6 sm:px-8 py-6 overflow-y-auto lg:overflow-hidden">
-        {/* Desktop Top-Right Compact Language Toggle */}
-        <div
-          className="hidden lg:inline-flex items-center gap-1 p-1 rounded-full bg-white border border-[#E0DDD0] shadow-2xs absolute top-6 right-8 z-20"
-          role="group"
-          aria-label="Language Selector"
-        >
-          {langOptions.map((opt) => {
-            const isActive = language === opt.code;
-            return (
-              <button
-                key={opt.code}
-                type="button"
-                onClick={() => setLanguage(opt.code)}
-                aria-pressed={isActive}
-                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A] ${
-                  isActive
-                    ? 'bg-[#245A3A] text-white border border-[#245A3A] shadow-xs'
-                    : 'border border-gray-200 bg-gray-50/70 text-[#39473A] hover:bg-[#14532d]/10 hover:border-[#245A3A]/40 hover:text-[#14532d]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
+        {/* Desktop Top-Right Language Dropdown */}
+        <div className="hidden lg:block absolute top-6 right-8 z-20">
+          <LanguageSelector />
         </div>
 
-        {/* Mobile Header / Brand & Language Toggle */}
+        {/* Mobile Header / Brand & Language Dropdown */}
         <div className="flex lg:hidden items-center justify-between pb-4 mb-4 border-b border-[#E0DDD0]">
           <Link href="/" className="flex items-center">
             <KrishiMitraLogo theme="light" size="sm" />
           </Link>
 
-          <div
-            className="inline-flex items-center p-0.5 rounded-full bg-white border border-[#E0DDD0] shadow-2xs"
-            role="group"
-            aria-label="Language Selector"
-          >
-            {langOptions.map((opt) => {
-              const isActive = language === opt.code;
-              return (
-                <button
-                  key={opt.code}
-                  type="button"
-                  onClick={() => setLanguage(opt.code)}
-                  aria-pressed={isActive}
-                  className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[#245A3A] text-white shadow-xs'
-                      : 'text-[#5B6C5D] hover:text-[#1F2A20]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          <LanguageSelector />
         </div>
 
         <div className="max-w-[440px] w-full mx-auto space-y-4">

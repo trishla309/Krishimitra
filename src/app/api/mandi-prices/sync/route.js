@@ -27,7 +27,7 @@ export async function GET() {
     const latest = await MandiPrice.findOne().sort({ arrivalDate: -1 }).lean();
 
     return NextResponse.json({
-      configured: Boolean(process.env.DATAGOV_API_KEY),
+      configured: Boolean(process.env.DATA_GOV_API_KEY || process.env.DATAGOV_API_KEY),
       totalRecordsInDb: count,
       latestArrivalDate: latest?.arrivalDate || null,
       lastSyncTimestamp: latest?.retrievedAt || null,

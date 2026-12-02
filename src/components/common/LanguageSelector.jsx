@@ -1,13 +1,17 @@
 'use client';
 
+import { useId } from 'react';
 import { useTranslation, SUPPORTED_LANGUAGES } from '@/i18n/LanguageContext';
 
 export default function LanguageSelector({
   variant = 'compact', // 'compact', 'expanded', 'pills', or 'cards'
   className = '',
   dark = false,
+  glass = false,
+  fullWidth = false,
 }) {
   const { language, setLanguage } = useTranslation();
+  const selectId = useId();
 
   if (variant === 'cards') {
     return (
@@ -89,22 +93,31 @@ export default function LanguageSelector({
   }
 
   return (
-    <div className={`relative inline-flex items-center ${className}`}>
-      <label htmlFor="language-select" className="sr-only">
+    <div className={`relative inline-flex items-center ${fullWidth ? 'w-full' : ''} ${className}`}>
+      <label htmlFor={selectId} className="sr-only">
         Select Language (भाषा चुनें)
       </label>
-      <div className="relative flex items-center">
-        <span className={`absolute left-2.5 text-sm pointer-events-none ${dark ? 'text-emerald-400' : 'text-[#5B6C5D]'}`} aria-hidden="true">
+      <div className={`relative flex items-center ${fullWidth ? 'w-full' : ''}`}>
+        <span
+          className={`absolute left-3 text-sm pointer-events-none ${
+            glass ? 'text-white/90' : dark ? 'text-emerald-400' : 'text-[#5B6C5D]'
+          }`}
+          aria-hidden="true"
+        >
           🌐
         </span>
         <select
-          id="language-select"
+          id={selectId}
           value={language}
           onChange={(e) => setLanguage(e.target.value)}
-          className={`appearance-none pl-8 pr-7 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-xs transition-colors ${
-            dark
+          className={`appearance-none pl-8 pr-8 py-1.5 text-xs sm:text-sm font-semibold rounded-full focus:outline-none focus:ring-2 focus:ring-[#245A3A] cursor-pointer shadow-2xs transition-colors ${
+            fullWidth ? 'w-full' : ''
+          } ${
+            glass
+              ? 'bg-white/10 backdrop-blur-md border border-white/30 text-white hover:border-white/60 focus:ring-white/60'
+              : dark
               ? 'bg-[#0E2016] border border-emerald-500/30 text-emerald-100 hover:border-emerald-400'
-              : 'bg-white border border-[#245A3A]/30 text-[#1F2A20] hover:border-[#245A3A]'
+              : 'bg-white border border-[#E0DDD0] text-[#1F2A20] hover:border-[#245A3A]/50'
           }`}
           aria-label="Change language (English, Hindi, Punjabi)"
         >
@@ -112,13 +125,21 @@ export default function LanguageSelector({
             <option
               key={lang.code}
               value={lang.code}
-              className={dark ? 'bg-[#0B1711] text-emerald-100 font-medium py-1' : 'bg-white text-[#1F2A20] font-medium py-1'}
+              className={
+                dark
+                  ? 'bg-[#0B1711] text-emerald-100 font-medium py-1'
+                  : 'bg-white text-[#1F2A20] font-medium py-1'
+              }
             >
               {lang.native} ({lang.label})
             </option>
           ))}
         </select>
-        <div className={`absolute right-2 pointer-events-none ${dark ? 'text-emerald-400' : 'text-[#5B6C5D]'}`}>
+        <div
+          className={`absolute right-2.5 pointer-events-none ${
+            glass ? 'text-white/85' : dark ? 'text-emerald-400' : 'text-[#5B6C5D]'
+          }`}
+        >
           <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
           </svg>

@@ -5,6 +5,7 @@ import connectDB from '../lib/db.js';
 import MandiPrice from '../models/MandiPrice.js';
 import { escapeRegex } from '../lib/utils.js';
 import { createCachedQuery, invalidateCache } from '../lib/cache.js';
+import { UP_DISTRICTS } from '../data/upDistricts.js';
 
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -14,6 +15,54 @@ try {
 
 const DATAGOV_RESOURCE_ID = '9ef84268-d588-465a-a308-a864a43d0070';
 const DATAGOV_BASE_URL = 'https://api.data.gov.in/resource';
+
+function getDataGovApiKey() {
+  return process.env.DATA_GOV_API_KEY || process.env.DATAGOV_API_KEY || '';
+}
+
+/**
+ * Fetches live records from data.gov.in using filters[state.keyword] first,
+ * then retrying once with filters[state] if 0 records are returned.
+ */
+async function fetchLiveDataGovRecords({ state = '', commodity = '', limit = 1000 } = {}) {
+  const apiKey = getDataGovApiKey();
+  if (!apiKey) return [];
+
+  const cleanState = typeof state === 'string' ? state.trim() : '';
+  const cleanCrop = typeof commodity === 'string' ? commodity.trim() : '';
+
+  const runFetch = async (stateFilterKey) => {
+    let url = `${DATAGOV_BASE_URL}/${DATAGOV_RESOURCE_ID}?api-key=${encodeURIComponent(apiKey)}&format=json&limit=${limit}`;
+    if (cleanState && stateFilterKey) {
+      url += `&filters[${stateFilterKey}]=${encodeURIComponent(cleanState)}`;
+    }
+    if (cleanCrop) {
+      url += `&filters[commodity]=${encodeURIComponent(cleanCrop)}`;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    try {
+      const response = await fetch(url, {
+        headers: { 'User-Agent': 'KrishiMitra-Platform/1.0' },
+        signal: controller.signal,
+      });
+      if (!response.ok) return [];
+      const json = await response.json();
+      return Array.isArray(json?.records) ? json.records : [];
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if (cleanState) {
+    const keywordRecords = await runFetch('state.keyword').catch(() => []);
+    if (keywordRecords.length > 0) return keywordRecords;
+    return runFetch('state').catch(() => []);
+  }
+
+  return runFetch(null).catch(() => []);
+}
 
 /**
  * Parses arrival date string (e.g. DD/MM/YYYY or YYYY-MM-DD) into UTC midnight Date
@@ -209,23 +258,18 @@ export function loadOfficialAgmarknetDataset() {
  * Checks for live data.gov.in API key; if unavailable or blocked, falls back to official Agmarknet dataset file.
  */
 export async function syncAgmarknetData() {
-  const apiKey = process.env.DATAGOV_API_KEY;
+  const apiKey = getDataGovApiKey();
 
   if (apiKey) {
     try {
-      const url = `${DATAGOV_BASE_URL}/${DATAGOV_RESOURCE_ID}?api-key=${encodeURIComponent(apiKey)}&format=json&limit=1000`;
-      const response = await fetch(url, { headers: { 'User-Agent': 'KrishiMitra-Platform/1.0' } });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data?.records && Array.isArray(data.records) && data.records.length > 0) {
-          const result = await upsertMandiPrices(data.records, 'data.gov.in (Official Live API)');
-          return {
-            ...result,
-            source: 'data.gov.in (Official Live API)',
-            isLive: true,
-          };
-        }
+      const records = await fetchLiveDataGovRecords({ limit: 1000 });
+      if (records.length > 0) {
+        const result = await upsertMandiPrices(records, 'data.gov.in (Official Live API)');
+        return {
+          ...result,
+          source: 'data.gov.in (Official Live API)',
+          isLive: true,
+        };
       }
     } catch (err) {
       console.warn('Live data.gov.in fetch encountered error, using local Agmarknet bulletin:', err.message);
@@ -241,7 +285,7 @@ export async function syncAgmarknetData() {
     source: 'AGMARKNET Daily Bulletin',
     isLive: false,
     apiKeyConfigured: Boolean(apiKey),
-    note: apiKey ? 'Live API request timed out, served from verified Agmarknet bulletin.' : 'To enable automatic live sync from data.gov.in, add DATAGOV_API_KEY in .env.local.',
+    note: apiKey ? 'Live API request timed out, served from verified Agmarknet bulletin.' : 'To enable automatic live sync from data.gov.in, add DATA_GOV_API_KEY in .env.local.',
   };
 }
 
@@ -270,6 +314,14 @@ async function _queryMandiPrices({
     syncAgmarknetData().catch((err) => {
       console.warn('Background Agmarknet sync error:', err?.message);
     });
+  }
+
+  // When a state is selected and DATA_GOV_API_KEY is configured, try targeted live fetch if not yet synced today
+  if (state && typeof state === 'string' && state.trim() && getDataGovApiKey()) {
+    await syncOnDemandStateCrop({
+      state: state.trim(),
+      commodity: typeof commodity === 'string' ? commodity.trim() : '',
+    }).catch(() => {});
   }
 
   const filter = {};
@@ -303,7 +355,7 @@ async function _queryMandiPrices({
   const pageSize = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
   const skip = (pageNum - 1) * pageSize;
 
-  const [records, total, distinctStates, distinctDistricts, distinctCommodities, latestRecord] = await Promise.all([
+  let [records, total, distinctStates, distinctDistricts, distinctCommodities, latestRecord] = await Promise.all([
     MandiPrice.find(filter)
       .sort({ arrivalDate: -1, modalPrice: -1 })
       .skip(skip)
@@ -316,6 +368,47 @@ async function _queryMandiPrices({
     MandiPrice.findOne().sort({ arrivalDate: -1 }).select('arrivalDate retrievedAt dataSource').lean(),
   ]);
 
+  let districtFallbackUsed = false;
+  let districtFallbackMessage = null;
+
+  // If a specific district was selected and has no reported records, fall back to state-wide latest rates
+  if (total === 0 && district && typeof district === 'string' && district.trim() && state && state.trim()) {
+    const fallbackFilter = { ...filter };
+    delete fallbackFilter.district;
+
+    let fallbackRecords = await MandiPrice.find(fallbackFilter)
+      .sort({ arrivalDate: -1, modalPrice: -1 })
+      .skip(skip)
+      .limit(pageSize)
+      .lean();
+    let fallbackTotal = await MandiPrice.countDocuments(fallbackFilter);
+
+    // If commodity/market/date narrowed it to 0 as well, show latest available rates in that state
+    if (fallbackTotal === 0) {
+      const stateOnlyFilter = { state: state.trim() };
+      fallbackRecords = await MandiPrice.find(stateOnlyFilter)
+        .sort({ arrivalDate: -1, modalPrice: -1 })
+        .skip(skip)
+        .limit(pageSize)
+        .lean();
+      fallbackTotal = await MandiPrice.countDocuments(stateOnlyFilter);
+    }
+
+    if (fallbackTotal > 0) {
+      records = fallbackRecords;
+      total = fallbackTotal;
+      districtFallbackUsed = true;
+      districtFallbackMessage = `No auction rates reported today for ${district.trim()} yet — showing nearby or latest available rates`;
+    }
+  }
+
+  const isUttarPradesh = typeof state === 'string' && state.trim().toLowerCase() === 'uttar pradesh';
+  const mergedDistricts = isUttarPradesh
+    ? Array.from(new Set([...UP_DISTRICTS, ...distinctDistricts.filter(Boolean)])).sort((a, b) =>
+        a.localeCompare(b)
+      )
+    : distinctDistricts.filter(Boolean).sort();
+
   const serialized = records.map((r) => ({
     ...r,
     _id: r._id.toString(),
@@ -325,14 +418,27 @@ async function _queryMandiPrices({
     updatedAt: r.updatedAt ? r.updatedAt.toISOString() : null,
   }));
 
+  const hasLiveRecord = serialized.some(
+    (r) => typeof r.dataSource === 'string' && r.dataSource.toLowerCase().includes('data.gov.in') && r.dataSource.toLowerCase().includes('live')
+  );
+  const latestIsLive =
+    typeof latestRecord?.dataSource === 'string' &&
+    latestRecord.dataSource.toLowerCase().includes('data.gov.in') &&
+    latestRecord.dataSource.toLowerCase().includes('live');
+  const sourceFlag = hasLiveRecord || (serialized.length === 0 && latestIsLive) ? 'live' : 'fallback';
+
   return {
     records: serialized,
     total,
+    totalRecords: total,
+    source: sourceFlag,
+    districtFallbackUsed,
+    districtFallbackMessage,
     page: pageNum,
     pageSize,
     totalPages: Math.ceil(total / pageSize) || 1,
     states: distinctStates.sort(),
-    districts: distinctDistricts.sort(),
+    districts: mergedDistricts,
     commodities: distinctCommodities.sort(),
     latestDate: latestRecord?.arrivalDate ? latestRecord.arrivalDate.toISOString() : null,
     lastUpdated: latestRecord?.retrievedAt ? latestRecord.retrievedAt.toISOString() : null,
@@ -352,8 +458,8 @@ const BACKGROUND_SYNC_COOLDOWN_MS = 10 * 60 * 1000;
  * Triggers non-blocking background sync with data.gov.in (deduplicated with a 10-min cooldown)
  */
 export function triggerBackgroundStateCropSync({ state, commodity }) {
-  if (!process.env.DATAGOV_API_KEY || !state || !commodity) return;
-  const key = `${state.trim().toLowerCase()}:${commodity.trim().toLowerCase()}`;
+  if (!getDataGovApiKey() || !state) return;
+  const key = `${state.trim().toLowerCase()}:${(commodity || '').trim().toLowerCase()}`;
   const now = Date.now();
   const lastRun = backgroundSyncTimestamps.get(key) || 0;
   if (now - lastRun < BACKGROUND_SYNC_COOLDOWN_MS) return;
@@ -366,63 +472,50 @@ export function triggerBackgroundStateCropSync({ state, commodity }) {
 
 /**
  * Automatically triggers a targeted on-demand fetch from data.gov.in for a specific state & commodity
- * if MongoDB doesn't have today's arrival data yet.
+ * if MongoDB doesn't have today's live arrival data yet.
  */
-export async function syncOnDemandStateCrop({ state, commodity }) {
-  const apiKey = process.env.DATAGOV_API_KEY;
-  if (!apiKey || !state || !commodity) return { synced: false, reason: 'missing_params_or_key' };
+export async function syncOnDemandStateCrop({ state, commodity = '' }) {
+  const apiKey = getDataGovApiKey();
+  if (!apiKey || !state) return { synced: false, reason: 'missing_params_or_key' };
 
   try {
     const todayUtc = new Date();
     todayUtc.setUTCHours(0, 0, 0, 0);
 
     const cleanState = state.trim();
-    const cleanCrop = commodity.trim();
+    const cleanCrop = typeof commodity === 'string' ? commodity.trim() : '';
 
-    const hasToday = await MandiPrice.exists({
+    const existsFilter = {
       state: { $regex: new RegExp(`^${escapeRegex(cleanState)}$`, 'i') },
-      commodity: { $regex: new RegExp(`^${escapeRegex(cleanCrop)}$`, 'i') },
       arrivalDate: { $gte: todayUtc },
-    });
+      dataSource: { $regex: /live/i },
+    };
+    if (cleanCrop) {
+      existsFilter.commodity = { $regex: new RegExp(`^${escapeRegex(cleanCrop)}$`, 'i') };
+    }
+
+    const hasToday = await MandiPrice.exists(existsFilter);
 
     if (hasToday) {
       return { synced: false, reason: 'already_up_to_date' };
     }
 
-    // 1. Primary targeted fetch: filtered by both state and commodity
-    const targetedUrl = `${DATAGOV_BASE_URL}/${DATAGOV_RESOURCE_ID}?api-key=${encodeURIComponent(apiKey)}&format=json&limit=1000&filters[state]=${encodeURIComponent(cleanState)}&filters[commodity]=${encodeURIComponent(cleanCrop)}`;
-    
+    // 1. Primary targeted fetch (uses filters[state.keyword] with filters[state] retry)
     let records = [];
-    try {
-      const response = await fetch(targetedUrl, {
-        headers: { 'User-Agent': 'KrishiMitra-Platform/1.0' },
-      });
-      if (response.ok) {
-        const json = await response.json();
-        if (Array.isArray(json?.records) && json.records.length > 0) {
-          records = json.records;
-        }
-      }
-    } catch (fetchErr) {
-      console.warn(`Targeted crop fetch failed for ${cleanState} - ${cleanCrop}:`, fetchErr.message);
+    if (cleanCrop) {
+      records = await fetchLiveDataGovRecords({
+        state: cleanState,
+        commodity: cleanCrop,
+        limit: 1000,
+      }).catch(() => []);
     }
 
-    // 2. If 0 records for specific crop name, fetch state-wide live records to ensure state is up-to-date
+    // 2. State-wide live fetch if no crop specified or 0 records returned for specific crop
     if (records.length === 0) {
-      try {
-        const stateUrl = `${DATAGOV_BASE_URL}/${DATAGOV_RESOURCE_ID}?api-key=${encodeURIComponent(apiKey)}&format=json&limit=1000&filters[state]=${encodeURIComponent(cleanState)}`;
-        const stateResponse = await fetch(stateUrl, {
-          headers: { 'User-Agent': 'KrishiMitra-Platform/1.0' },
-        });
-        if (stateResponse.ok) {
-          const stateJson = await stateResponse.json();
-          if (Array.isArray(stateJson?.records) && stateJson.records.length > 0) {
-            records = stateJson.records;
-          }
-        }
-      } catch (stateErr) {
-        console.warn(`State-wide fetch failed for ${cleanState}:`, stateErr.message);
-      }
+      records = await fetchLiveDataGovRecords({
+        state: cleanState,
+        limit: 1000,
+      }).catch(() => []);
     }
 
     if (records.length > 0) {

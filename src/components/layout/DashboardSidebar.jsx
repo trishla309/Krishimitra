@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslation } from '@/i18n/LanguageContext';
 import KrishiMitraLogo from '@/components/common/KrishiMitraLogo';
+import LanguageSelector from '@/components/common/LanguageSelector';
 
 export default function DashboardSidebar({ user }) {
   const pathname = usePathname();
@@ -156,27 +157,8 @@ export default function DashboardSidebar({ user }) {
           <KrishiMitraLogo theme="light" size="sm" />
         </Link>
         <div className="flex items-center gap-2">
-          {/* Global Mobile Language Switcher */}
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-[#FAF9F3] border border-[#E0DDD0]" role="group" aria-label="Language Switcher">
-            {[
-              { code: 'en', label: 'EN' },
-              { code: 'hi', label: 'हिं' },
-              { code: 'pa', label: 'ਪੰ' },
-            ].map((lang) => (
-              <button
-                key={lang.code}
-                type="button"
-                onClick={() => setLanguage(lang.code)}
-                className={`px-2 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                  language === lang.code
-                    ? 'bg-[#245A3A] text-white'
-                    : 'text-[#39473A] hover:bg-black/5'
-                }`}
-              >
-                {lang.label}
-              </button>
-            ))}
-          </div>
+          {/* Global Mobile Language Dropdown */}
+          <LanguageSelector />
           <button
             type="button"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
@@ -346,33 +328,10 @@ export default function DashboardSidebar({ user }) {
           </nav>
         </div>
 
-        {/* Sidebar Footer: Global Language Switcher & Return Home */}
+        {/* Sidebar Footer: Global Language Dropdown & Return Home */}
         <div className={`border-t border-[#E0DDD0] bg-[#FAF9F3]/50 space-y-3 ${isCollapsed ? 'p-2.5' : 'p-4'}`}>
           {!isCollapsed ? (
-            <div
-              className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-white border border-[#E0DDD0]"
-              role="group"
-              aria-label="Global Language Switcher"
-            >
-              {[
-                { code: 'en', label: 'English' },
-                { code: 'hi', label: 'हिन्दी' },
-                { code: 'pa', label: 'ਪੰਜਾਬੀ' },
-              ].map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => setLanguage(lang.code)}
-                  className={`py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer ${
-                    language === lang.code
-                      ? 'bg-[#245A3A] text-white shadow-xs'
-                      : 'text-[#39473A] hover:bg-[#FAF9F3]'
-                  }`}
-                >
-                  {lang.label}
-                </button>
-              ))}
-            </div>
+            <LanguageSelector fullWidth />
           ) : (
             <button
               type="button"

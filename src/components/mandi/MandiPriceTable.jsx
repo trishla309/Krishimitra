@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/i18n/LanguageContext';
+import { UP_DISTRICTS } from '@/data/upDistricts';
 
 export default function MandiPriceTable({
   initialData = null,
@@ -142,22 +143,54 @@ export default function MandiPriceTable({
     }
   };
 
+  const districtOptions = useMemo(() => {
+    const base = Array.isArray(data.districts) ? data.districts : [];
+    if (filters.state && filters.state.trim().toLowerCase() === 'uttar pradesh') {
+      return Array.from(new Set([...UP_DISTRICTS, ...base])).sort((a, b) =>
+        a.localeCompare(b)
+      );
+    }
+    return base;
+  }, [data.districts, filters.state]);
+
+  const isLiveFeed =
+    data.source === 'live' ||
+    (typeof data.dataSource === 'string' &&
+      data.dataSource.toLowerCase().includes('data.gov.in') &&
+      data.dataSource.toLowerCase().includes('live'));
+
   const Wrapper = isTab ? 'div' : 'main';
 
   return (
     <Wrapper className={isTab ? 'space-y-6' : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6'}>
       {/* Clean Daily Rate Board Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E0DDD0]">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1F2A20]">
             {t('nav.mandiPrices') || "Today's Rates"}
           </h1>
-          <p className="text-xs sm:text-sm text-[#5B6C5D]">
-            {filters.state
-              ? `${t('mandi.dailyRatesFor')} ${filters.district ? `${filters.district}, ` : ''}${translateStateName(filters.state)}`
-              : t('mandi.dailyRatesIndia')}{' '}
-            {data.latestDate ? `• ${t('mandi.updatedLabel')} ${formatDateDisplay(data.latestDate)}` : ''}
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-xs sm:text-sm text-[#5B6C5D]">
+              {filters.state
+                ? `${t('mandi.dailyRatesFor')} ${filters.district ? `${filters.district}, ` : ''}${translateStateName(filters.state)}`
+                : t('mandi.dailyRatesIndia')}{' '}
+              {data.latestDate ? `• ${t('mandi.updatedLabel')} ${formatDateDisplay(data.latestDate)}` : ''}
+            </p>
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                isLiveFeed
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-amber-50 text-amber-800 border-amber-200'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isLiveFeed ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
+              {isLiveFeed ? 'Live Agmarknet Feed' : 'Sample Offline Data'}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -264,7 +297,7 @@ export default function MandiPriceTable({
                 className="w-full px-3 py-2 text-xs sm:text-sm rounded-xl border border-[#E0DDD0] bg-[#FAF9F3] text-[#1F2A20] focus:outline-none focus:ring-2 focus:ring-[#245A3A] appearance-none cursor-pointer"
               >
                 <option value="">{t('mandi.districtFilter')}</option>
-                {data.districts?.map((d) => (
+                {districtOptions.map((d) => (
                   <option key={d} value={d}>
                     {d}
                   </option>
@@ -328,6 +361,14 @@ export default function MandiPriceTable({
           </div>
         )}
       </div>
+
+      {/* District Fallback Notice */}
+      {!isLoading && data.districtFallbackUsed && data.districtFallbackMessage && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-medium flex items-center gap-2">
+          <span>ℹ️</span>
+          <span>{data.districtFallbackMessage}</span>
+        </div>
+      )}
 
       {/* Results Content Area */}
       {isLoading ? (
