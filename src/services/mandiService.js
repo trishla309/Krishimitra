@@ -5,7 +5,7 @@ import connectDB from '../lib/db.js';
 import MandiPrice from '../models/MandiPrice.js';
 import { escapeRegex } from '../lib/utils.js';
 import { createCachedQuery, invalidateCache } from '../lib/cache.js';
-import { UP_DISTRICTS } from '../data/upDistricts.js';
+import { getDistrictsForState } from '../data/indianStateDistricts.js';
 
 try {
   dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -402,9 +402,9 @@ async function _queryMandiPrices({
     }
   }
 
-  const isUttarPradesh = typeof state === 'string' && state.trim().toLowerCase() === 'uttar pradesh';
-  const mergedDistricts = isUttarPradesh
-    ? Array.from(new Set([...UP_DISTRICTS, ...distinctDistricts.filter(Boolean)])).sort((a, b) =>
+  const stateDistricts = getDistrictsForState(state);
+  const mergedDistricts = stateDistricts.length > 0
+    ? Array.from(new Set([...stateDistricts, ...distinctDistricts.filter(Boolean)])).sort((a, b) =>
         a.localeCompare(b)
       )
     : distinctDistricts.filter(Boolean).sort();

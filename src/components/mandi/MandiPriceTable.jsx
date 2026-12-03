@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useTranslation } from '@/i18n/LanguageContext';
-import { UP_DISTRICTS } from '@/data/upDistricts';
+import { getDistrictsForState } from '@/data/indianStateDistricts';
 
 export default function MandiPriceTable({
   initialData = null,
@@ -145,8 +145,9 @@ export default function MandiPriceTable({
 
   const districtOptions = useMemo(() => {
     const base = Array.isArray(data.districts) ? data.districts : [];
-    if (filters.state && filters.state.trim().toLowerCase() === 'uttar pradesh') {
-      return Array.from(new Set([...UP_DISTRICTS, ...base])).sort((a, b) =>
+    const stateDistricts = getDistrictsForState(filters.state);
+    if (stateDistricts.length > 0) {
+      return Array.from(new Set([...stateDistricts, ...base])).sort((a, b) =>
         a.localeCompare(b)
       );
     }
