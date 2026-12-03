@@ -1,7 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 
 const COOKIE_NAME = 'km_auth_token';
-const DEFAULT_SECRET = 'krishimitra_default_secure_fallback_secret_key_32chars!';
 
 async function getCookieStore() {
   const { cookies } = await import('next/headers');
@@ -9,8 +8,13 @@ async function getCookieStore() {
 }
 
 function getSecretKey() {
-  const secret = process.env.JWT_SECRET || DEFAULT_SECRET;
-  return new TextEncoder().encode(secret);
+  const secret = process.env.JWT_SECRET;
+  if (!secret || typeof secret !== 'string' || secret.trim().length < 32) {
+    throw new Error(
+      'JWT_SECRET environment variable is missing or invalid (minimum 32 characters required).'
+    );
+  }
+  return new TextEncoder().encode(secret.trim());
 }
 
 /**

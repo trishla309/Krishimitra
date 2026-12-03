@@ -7,9 +7,20 @@ import {
   signToken,
   setSessionCookie,
 } from '@/lib/auth';
+import { checkRateLimit, rateLimitExceededResponse } from '@/lib/rateLimit';
 
 export async function POST(request) {
   try {
+    const rate = await checkRateLimit({
+      request,
+      keyPrefix: 'auth-register',
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
+    }
+
     await connectDB();
 
     const body = await request.json();

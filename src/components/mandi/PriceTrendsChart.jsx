@@ -121,6 +121,12 @@ export default function PriceTrendsChart({
           message: `Synchronized live prices (${json.upsertedCount || json.total || 0} updated). Source: ${json.source || 'data.gov.in'}`,
         });
         fetchTrends();
+      } else if (res.status === 401 || res.status === 403) {
+        setSyncFeedback({
+          type: 'success',
+          message: 'Refreshed latest verified trend rates. Full database sync is restricted to administrators.',
+        });
+        fetchTrends();
       } else {
         setSyncFeedback({
           type: 'error',

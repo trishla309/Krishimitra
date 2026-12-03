@@ -1,4 +1,5 @@
 import { getCurrentSession } from '../../../../lib/auth.js';
+import { checkRateLimit, rateLimitExceededResponse } from '../../../../lib/rateLimit.js';
 
 export async function POST(request) {
   try {
@@ -8,6 +9,17 @@ export async function POST(request) {
         { error: 'Authentication required to consult AI Crop Doctor.' },
         { status: 401 }
       );
+    }
+
+    const rate = await checkRateLimit({
+      request,
+      keyPrefix: 'crop-doctor-chat',
+      limit: 30,
+      windowMs: 60 * 60 * 1000,
+      userId: session.userId,
+    });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
     }
 
     const body = await request.json();

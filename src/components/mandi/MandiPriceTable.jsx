@@ -113,6 +113,12 @@ export default function MandiPriceTable({
           message: `${json.message || 'Synchronized'} (${json.total || 0} records updated). Source: ${json.source}`,
         });
         fetchPrices(filters);
+      } else if (res.status === 401 || res.status === 403) {
+        setSyncFeedback({
+          type: 'success',
+          message: 'Refreshed latest verified mandi rates. Full database sync is restricted to administrators.',
+        });
+        fetchPrices(filters);
       } else {
         setSyncFeedback({
           type: 'error',

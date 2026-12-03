@@ -1,4 +1,5 @@
 import { getCurrentSession } from '../../../../lib/auth.js';
+import { checkRateLimit, rateLimitExceededResponse } from '../../../../lib/rateLimit.js';
 import connectDB from '../../../../lib/db.js';
 import CropDiagnosis from '../../../../models/CropDiagnosis.js';
 import { CROP_DISEASES_DB, SAMPLE_CASES } from '../../../../data/cropDiseasesKnowledge.js';
@@ -11,6 +12,17 @@ export async function POST(request) {
         { error: 'Authentication required to use AI Crop Doctor.' },
         { status: 401 }
       );
+    }
+
+    const rate = await checkRateLimit({
+      request,
+      keyPrefix: 'crop-doctor-analyze',
+      limit: 15,
+      windowMs: 60 * 60 * 1000,
+      userId: session.userId,
+    });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
     }
 
     const body = await request.json();

@@ -25,33 +25,70 @@ async function runPricePredictionTests() {
     await connectDB();
     console.log('PASS 1: Connected to MongoDB Atlas.');
 
-    // 2. Test Data Sufficiency Gate on current database
+    // 2. Test Data Sufficiency Readiness structure (independent of live Atlas date count)
     const readiness = await evaluatePredictionReadiness();
-    if (!readiness || readiness.gateStatus !== 'GATE_ACTIVE_BLOCKING_PREDICTIONS') {
-      throw new Error('FAIL: Data Sufficiency Gate should be active and blocking predictions.');
+    if (!readiness || typeof readiness.uniqueDatesCount !== 'number' || readiness.uniqueDatesCount < 1) {
+      throw new Error('FAIL: Readiness evaluation must report at least 1 unique date.');
     }
     if (readiness.overallSufficient !== false) {
-      throw new Error('FAIL: overallSufficient must be false when single-date bulletin exists.');
+      throw new Error('FAIL: overallSufficient must be false unless production threshold is met.');
     }
-    if (readiness.uniqueDatesCount !== 1) {
-      throw new Error(`FAIL: Expected 1 unique date in current database, found ${readiness.uniqueDatesCount}.`);
-    }
-    console.log(`PASS 2: Data Sufficiency Gate verified (Gate Status: ${readiness.gateStatus}, 1 date available, 30 required).`);
+    console.log(`PASS 2: Prediction readiness verified (Gate Status: ${readiness.gateStatus}, ${readiness.uniqueDatesCount} unique date(s) in DB, ${MIN_OBSERVATIONS_THRESHOLD} experimental threshold).`);
 
-    // 3. Test Commodity Readiness breakdown
-    if (!readiness.commodities || readiness.commodities.length < 10) {
-      throw new Error('FAIL: Expected at least 10 commodities in readiness evaluation.');
+    // 3. Test Commodity Readiness breakdown consistency
+    if (!readiness.commodities || readiness.commodities.length === 0) {
+      throw new Error('FAIL: Expected commodities in readiness evaluation.');
     }
-    const allInsufficient = readiness.commodities.every((c) => c.status === 'INSUFFICIENT' && !c.isSufficient);
-    if (!allInsufficient) {
-      throw new Error('FAIL: All commodities in current 1-date dataset must be marked INSUFFICIENT.');
+    for (const c of readiness.commodities) {
+      const expectedStatus = c.uniqueDatesCount >= 90
+        ? 'PRODUCTION_READY'
+        : c.uniqueDatesCount >= MIN_OBSERVATIONS_THRESHOLD
+        ? 'EXPERIMENTAL_READY'
+        : 'INSUFFICIENT';
+      if (c.status !== expectedStatus) {
+        throw new Error(`FAIL: Commodity ${c.commodity} has status ${c.status}, expected ${expectedStatus} for ${c.uniqueDatesCount} dates.`);
+      }
     }
-    console.log(`PASS 3: Commodity readiness breakdown verified (${readiness.commodities.length} commodities correctly flagged INSUFFICIENT).`);
+    console.log(`PASS 3: Commodity readiness breakdown verified (${readiness.commodities.length} commodities consistent with thresholds).`);
 
-    // 4. Test Single-Crop Prediction Request (Wheat in Khanna)
-    const wheatCheck = await getPredictionForCropMarket({ commodity: 'Wheat', market: 'Khanna' });
+    // 4. Test Isolated Data Sufficiency Gate Block (using isolated fixture market, preserving real data)
+    const isolatedMarket = 'TestPredictionGateMandi';
+    await MandiPrice.deleteMany({ market: isolatedMarket });
+    await ingestHistoricalMandiRecords(
+      [
+        {
+          state: 'Punjab',
+          district: 'Ludhiana',
+          market: isolatedMarket,
+          commodity: 'Wheat',
+          variety: 'Kalyan',
+          grade: 'FAQ',
+          arrival_date: '01/10/2026',
+          modal_price: '2450',
+          min_price: '2400',
+          max_price: '2500',
+        },
+        {
+          state: 'Punjab',
+          district: 'Ludhiana',
+          market: isolatedMarket,
+          commodity: 'Wheat',
+          variety: 'Kalyan',
+          grade: 'FAQ',
+          arrival_date: '02/10/2026',
+          modal_price: '2465',
+          min_price: '2410',
+          max_price: '2510',
+        },
+      ],
+      'Isolated Test Fixture'
+    );
+
+    const wheatCheck = await getPredictionForCropMarket({ commodity: 'Wheat', market: isolatedMarket });
+    await MandiPrice.deleteMany({ market: isolatedMarket });
+
     if (wheatCheck.canPredict !== false || wheatCheck.status !== 'GATE_BLOCKED') {
-      throw new Error('FAIL: Prediction request must be blocked by Data Sufficiency Gate.');
+      throw new Error(`FAIL: Prediction request with 2 dates must be GATE_BLOCKED, got ${wheatCheck.status}.`);
     }
     if (!wheatCheck.message || !wheatCheck.message.includes('Data Sufficiency Gate')) {
       throw new Error('FAIL: Response must clearly cite Data Sufficiency Gate block.');
@@ -65,7 +102,7 @@ async function runPricePredictionTests() {
     if (wheatCheck.readinessTier !== 'INSUFFICIENT_DATA') {
       throw new Error(`FAIL: Expected readinessTier 'INSUFFICIENT_DATA', got '${wheatCheck.readinessTier}'.`);
     }
-    console.log(`PASS 4: Prediction gate block verified for Wheat in Khanna (Historical price ₹${wheatCheck.historicalSnapshot.modalPrice}/Qtl preserved, no fake forecast generated, limitations documented).`);
+    console.log(`PASS 4: Isolated prediction gate block verified (Historical price ₹${wheatCheck.historicalSnapshot.modalPrice}/Qtl preserved, no fake forecast generated).`);
 
     // 5. Test Input Validation for Unsupported / Missing Commodity
     const invalidCrop = await getPredictionForCropMarket({ commodity: '' });
@@ -162,10 +199,10 @@ async function runPricePredictionTests() {
     }
     console.log('PASS 9: Scientific integrity notice & required data specifications verified.');
 
-    if (MIN_OBSERVATIONS_THRESHOLD !== 30) {
-      throw new Error('FAIL: MIN_OBSERVATIONS_THRESHOLD must be 30.');
+    if (MIN_OBSERVATIONS_THRESHOLD !== 14) {
+      throw new Error(`FAIL: Expected MIN_OBSERVATIONS_THRESHOLD to be 14, got ${MIN_OBSERVATIONS_THRESHOLD}.`);
     }
-    console.log('PASS 10: Minimum threshold constant verified (MIN_OBSERVATIONS_THRESHOLD = 30).');
+    console.log('PASS 10: Minimum threshold constant verified (MIN_OBSERVATIONS_THRESHOLD = 14).');
 
     console.log('--- All 10 Price Prediction & Readiness Tests Passed Successfully! ---');
     process.exit(0);

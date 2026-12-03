@@ -3,6 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import connectDB from '@/lib/db';
 import User from '@/models/User';
 import { normalizeEmail, normalizePhone, signToken, setSessionCookie } from '@/lib/auth';
+import { checkRateLimit, rateLimitExceededResponse } from '@/lib/rateLimit';
 
 const FIREBASE_PROJECT_ID =
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'krishimitra-4be62';
@@ -15,6 +16,16 @@ const FIREBASE_JWKS = createRemoteJWKSet(
 
 export async function POST(request) {
   try {
+    const rate = await checkRateLimit({
+      request,
+      keyPrefix: 'auth-firebase',
+      limit: 10,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rate.allowed) {
+      return rateLimitExceededResponse(rate);
+    }
+
     const body = await request.json();
     const { idToken, fullName, preferredLanguage } = body || {};
 

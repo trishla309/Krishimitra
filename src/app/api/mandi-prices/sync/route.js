@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
+import { requireAdminSession } from '@/lib/auth';
 import { syncAgmarknetData } from '@/services/mandiService';
 import MandiPrice from '@/models/MandiPrice';
 import connectDB from '@/lib/db';
 
-export async function POST() {
+export async function POST(request) {
   try {
+    const auth = await requireAdminSession(request);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
+
     const result = await syncAgmarknetData();
     return NextResponse.json({
       success: true,
