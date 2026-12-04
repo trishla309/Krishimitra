@@ -45,13 +45,24 @@ const bentoContainerVariants = {
 };
 
 const bentoCardVariants = {
-  hidden: { opacity: 0, y: 28 },
+  hidden: { opacity: 0, y: 90, rotate: -4, scale: 0.92 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+    rotate: 0,
+    scale: 1,
+    transition: { type: 'spring', stiffness: 90, damping: 14 },
   },
 };
+
+const MARQUEE_RATES = [
+  { crop: 'Wheat', market: 'Khanna', price: '₹2,385/Qtl', trend: '▲' },
+  { crop: 'Paddy', market: 'Ludhiana', price: '₹2,320/Qtl', trend: '▲' },
+  { crop: 'Mustard', market: 'Bathinda', price: '₹5,650/Qtl', trend: '▲' },
+  { crop: 'Cotton', market: 'Fazilka', price: '₹7,120/Qtl', trend: '▲' },
+  { crop: 'Potato', market: 'Agra', price: '₹1,420/Qtl', trend: '▲' },
+  { crop: 'Maize', market: 'Jalandhar', price: '₹2,180/Qtl', trend: '▲' },
+];
 
 const benefitsContainerVariants = {
   hidden: {},
@@ -77,6 +88,8 @@ export default function LandingContent({ featuredMandi = null }) {
 
   const heroRef = useRef(null);
   const bannerRef = useRef(null);
+  const achievementsRef = useRef(null);
+  const benefitsRef = useRef(null);
 
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
@@ -97,6 +110,18 @@ export default function LandingContent({ featuredMandi = null }) {
     offset: ['start end', 'end start'],
   });
   const bannerImgY = useTransform(bannerScroll, [0, 1], ['-12%', '12%']);
+
+  const { scrollYProgress: achievementsScroll } = useScroll({
+    target: achievementsRef,
+    offset: ['start end', 'end start'],
+  });
+  const achievementsWatermarkX = useTransform(achievementsScroll, [0, 1], ['15%', '-25%']);
+
+  const { scrollYProgress: benefitsScroll } = useScroll({
+    target: benefitsRef,
+    offset: ['start end', 'end start'],
+  });
+  const benefitsWatermarkX = useTransform(benefitsScroll, [0, 1], ['15%', '-25%']);
 
   const mandiCard = featuredMandi || {
     market: 'Khanna APMC',
@@ -171,16 +196,16 @@ export default function LandingContent({ featuredMandi = null }) {
 
             {/* Nav Links */}
             <nav className="hidden lg:flex items-center gap-6 xl:gap-8 text-sm font-medium text-white/90 drop-shadow-sm" aria-label="Hero Navigation">
-              <Link href="/mandi-prices" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+              <Link href="/todays-rates" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
                 {t('nav.mandiPrices') || "Today's Rates"}
               </Link>
-              <Link href="/crop-doctor" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+              <Link href="/ai-crop-doctor" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
                 {t('nav.doctor') || 'Crop Doctor'}
               </Link>
-              <Link href="/crop-suggestions" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+              <Link href="/what-to-sow" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
                 {t('nav.cropSuggestions') || 'What to Sow?'}
               </Link>
-              <Link href="/nearby-mandis" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
+              <Link href="/best-mandi" className="hover:text-[#C4F246] transition-colors whitespace-nowrap">
                 {t('nav.nearbyMandis') || 'Best Mandi Near Me'}
               </Link>
             </nav>
@@ -221,17 +246,29 @@ export default function LandingContent({ featuredMandi = null }) {
                 {t('landing.heroBadge') || 'LIVE MANDI RATES & FARMING GUIDE'}
               </motion.div>
 
-              {/* Main Tagline */}
-              <motion.h1
-                variants={heroItemVariants}
-                className="text-4xl sm:text-6xl xl:text-7xl font-black text-white tracking-tight leading-[1.08] drop-shadow-md"
-              >
-                {t('landing.heroTitleLine1') || 'Know Your Market.'}
-                <br />
-                <span className="text-[#C4F246]">
-                  {t('landing.heroTitleLine2') || 'Grow Smarter.'}
+              {/* Main Tagline (Split-Text Line Reveal) */}
+              <h1 className="text-4xl sm:text-6xl xl:text-7xl font-black text-white tracking-tight leading-[1.08] drop-shadow-md">
+                <span className="block overflow-hidden">
+                  <motion.span
+                    className="block"
+                    initial={{ y: '100%' }}
+                    animate={{ y: '0%' }}
+                    transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {t('landing.heroTitleLine1') || 'Know Your Market.'}
+                  </motion.span>
                 </span>
-              </motion.h1>
+                <span className="block overflow-hidden">
+                  <motion.span
+                    className="block text-[#C4F246]"
+                    initial={{ y: '100%' }}
+                    animate={{ y: '0%' }}
+                    transition={{ duration: 0.8, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    {t('landing.heroTitleLine2') || 'Grow Smarter.'}
+                  </motion.span>
+                </span>
+              </h1>
 
               {/* Supporting Text */}
               <motion.p
@@ -265,10 +302,14 @@ export default function LandingContent({ featuredMandi = null }) {
             </motion.div>
 
             {/* Subtle Floating Product Insight (Live MongoDB data) on the right */}
-            <div className="hidden lg:flex flex-col items-end gap-3 pb-2">
+            <motion.div
+              animate={{ y: [0, -10, 0] }}
+              transition={{ repeat: Infinity, duration: 3.5, ease: 'easeInOut' }}
+              className="hidden lg:flex flex-col items-end gap-3 pb-2"
+            >
               <Link
                 href="/mandi-prices"
-                className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-black/40 backdrop-blur-md border border-white/15 text-white shadow-2xl hover:bg-black/55 transition-colors"
+                className="flex items-center gap-3.5 px-4 py-3 rounded-2xl bg-black/40 backdrop-blur-md border border-white/15 text-white shadow-2xl hover:bg-black/55 hover:border-[#B8E93E]/60 transition-colors"
               >
                 <div className="w-2.5 h-2.5 rounded-full bg-[#C4F246] animate-ping" />
                 <div className="text-xs">
@@ -302,10 +343,31 @@ export default function LandingContent({ featuredMandi = null }) {
                   </div>
                 </div>
               </Link>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
+
+      {/* ============================================================== */}
+      {/* CONTINUOUS LIVE MANDI MARQUEE STRIP                            */}
+      {/* ============================================================== */}
+      <div className="w-full bg-[#112D1C] border-y border-[#B8E93E]/25 py-3 overflow-hidden group select-none">
+        <div className="flex w-max animate-[marquee_28s_linear_infinite] group-hover:[animation-play-state:paused]">
+          {[...MARQUEE_RATES, ...MARQUEE_RATES].map((item, i) => (
+            <div
+              key={`${item.crop}-${i}`}
+              className="inline-flex items-center gap-2.5 px-6 text-xs sm:text-sm font-bold text-white/90 whitespace-nowrap border-r border-white/10"
+            >
+              <span className="w-2 h-2 rounded-full bg-[#B8E93E]" />
+              <span className="text-[#B8E93E]">{item.crop}</span>
+              <span className="text-white/60">•</span>
+              <span>{item.market}</span>
+              <span className="font-mono text-white">{item.price}</span>
+              <span className="text-[#B8E93E]">{item.trend}</span>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* ============================================================== */}
       {/* SUBSEQUENT SECTIONS (ACHIEVEMENTS, FEATURES, FAQ, FOOTER)      */}
@@ -315,8 +377,18 @@ export default function LandingContent({ featuredMandi = null }) {
       {/* ============================================================== */}
       {/* 2. ACHIEVEMENTS / NUMBERS SECTION: CRISP WHITE (IMAGE 3)       */}
       {/* ============================================================== */}
-      <section className="bg-white rounded-3xl p-6 sm:p-12 shadow-xs border border-stone-100 space-y-10 sm:space-y-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section
+        ref={achievementsRef}
+        className="relative overflow-hidden bg-white rounded-3xl p-6 sm:p-12 shadow-xs border border-stone-100 space-y-10 sm:space-y-12"
+      >
+        <motion.div
+          style={{ x: achievementsWatermarkX }}
+          className="pointer-events-none select-none absolute -top-2 left-0 whitespace-nowrap font-black text-6xl sm:text-8xl tracking-tighter text-[#112D1C] opacity-[0.06] will-change-transform"
+          aria-hidden="true"
+        >
+          KRISHIMITRA • LIVE MANDI • AI CROP DOCTOR • KRISHIMITRA • LIVE MANDI
+        </motion.div>
+        <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-7 space-y-3">
             <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
               {t('landing.achievementsBadge')}
@@ -382,8 +454,8 @@ export default function LandingContent({ featuredMandi = null }) {
           {/* Card 1 (Light): APMC Mandi Intelligence */}
           <motion.div
             variants={bentoCardVariants}
-            whileHover={{ y: -6, transition: { duration: 0.25 } }}
-            className="rounded-[2rem] bg-white border border-stone-200 p-6 flex flex-col justify-between shadow-xs hover:shadow-xl transition-shadow group"
+            whileHover={{ y: -12, scale: 1.02 }}
+            className="rounded-[2rem] bg-white border border-stone-200 hover:border-[#B8E93E] p-6 flex flex-col justify-between shadow-xs hover:shadow-[0_18px_40px_rgba(184,233,62,0.18)] transition-all group"
           >
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-[#112417] group-hover:text-[#0C2718] transition-colors">
@@ -413,8 +485,8 @@ export default function LandingContent({ featuredMandi = null }) {
           {/* Card 2 (Middle Dark Green Highlight Card): AI Crop Doctor */}
           <motion.div
             variants={bentoCardVariants}
-            whileHover={{ y: -6, transition: { duration: 0.25 } }}
-            className="rounded-[2rem] bg-[#0C2718] text-white p-6 flex flex-col justify-between shadow-xl hover:shadow-2xl transition-shadow group"
+            whileHover={{ y: -12, scale: 1.02 }}
+            className="rounded-[2rem] bg-[#0C2718] border border-transparent hover:border-[#B8E93E] text-white p-6 flex flex-col justify-between shadow-xl hover:shadow-[0_18px_40px_rgba(184,233,62,0.22)] transition-all group"
           >
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-white group-hover:text-[#C4F246] transition-colors">
@@ -444,8 +516,8 @@ export default function LandingContent({ featuredMandi = null }) {
           {/* Card 3 (Light): Soil & Nearby Mandis Advisory */}
           <motion.div
             variants={bentoCardVariants}
-            whileHover={{ y: -6, transition: { duration: 0.25 } }}
-            className="rounded-[2rem] bg-white border border-stone-200 p-6 flex flex-col justify-between shadow-xs hover:shadow-xl transition-shadow group"
+            whileHover={{ y: -12, scale: 1.02 }}
+            className="rounded-[2rem] bg-white border border-stone-200 hover:border-[#B8E93E] p-6 flex flex-col justify-between shadow-xs hover:shadow-[0_18px_40px_rgba(184,233,62,0.18)] transition-all group"
           >
             <div className="flex items-center justify-between pb-6">
               <h3 className="font-bold text-lg text-[#112417] group-hover:text-[#0C2718] transition-colors">
@@ -479,7 +551,14 @@ export default function LandingContent({ featuredMandi = null }) {
       {/* ============================================================== */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         {/* Left Column: Image with Floating White Card Inside */}
-        <div className="lg:col-span-6 rounded-[2rem] overflow-hidden relative min-h-[420px] shadow-lg group">
+        <motion.div
+          initial={{ opacity: 0, y: 90, rotate: -4, scale: 0.92 }}
+          whileInView={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ type: 'spring', stiffness: 90, damping: 14 }}
+          whileHover={{ y: -12, scale: 1.02 }}
+          className="lg:col-span-6 rounded-[2rem] overflow-hidden relative min-h-[420px] border border-transparent hover:border-[#B8E93E] shadow-lg hover:shadow-[0_18px_40px_rgba(184,233,62,0.18)] transition-all group"
+        >
           <Image
             src="/images/smart-irrigation.jpg"
             alt="Drone field monitoring for precision farming"
@@ -506,10 +585,17 @@ export default function LandingContent({ featuredMandi = null }) {
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Right Column: Dark Green Container with 2 Stat Badges */}
-        <div className="lg:col-span-6 rounded-[2rem] bg-[#0C2718] text-white p-8 sm:p-12 flex flex-col justify-between shadow-2xl relative overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0, y: 90, rotate: -4, scale: 0.92 }}
+          whileInView={{ opacity: 1, y: 0, rotate: 0, scale: 1 }}
+          viewport={{ once: true, amount: 0.2 }}
+          transition={{ type: 'spring', stiffness: 90, damping: 14, delay: 0.1 }}
+          whileHover={{ y: -12, scale: 1.02 }}
+          className="lg:col-span-6 rounded-[2rem] bg-[#0C2718] border border-transparent hover:border-[#B8E93E] text-white p-8 sm:p-12 flex flex-col justify-between shadow-2xl hover:shadow-[0_18px_40px_rgba(184,233,62,0.22)] relative overflow-hidden transition-all"
+        >
           <div className="space-y-4">
             <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
               {t('landing.resultBadge')}
@@ -536,14 +622,21 @@ export default function LandingContent({ featuredMandi = null }) {
               <p className="text-xs text-white/80">{t('landing.resultStat2Desc')}</p>
             </div>
           </div>
-        </div>
+        </motion.div>
       </section>
 
       {/* ============================================================== */}
       {/* 5. BENEFITS GRID: 6 CLEAN CARDS (IMAGE 5)                      */}
       {/* ============================================================== */}
-      <section className="space-y-10">
-        <div className="space-y-2">
+      <section ref={benefitsRef} className="relative overflow-hidden space-y-10 py-4">
+        <motion.div
+          style={{ x: benefitsWatermarkX }}
+          className="pointer-events-none select-none absolute top-4 left-0 whitespace-nowrap font-black text-6xl sm:text-8xl tracking-tighter text-[#112D1C] opacity-[0.06] will-change-transform"
+          aria-hidden="true"
+        >
+          KRISHIMITRA • LIVE MANDI • AI CROP DOCTOR • KRISHIMITRA • LIVE MANDI
+        </motion.div>
+        <div className="relative z-10 space-y-2">
           <span className="inline-block px-3 py-1 rounded-full bg-[#EAF9BE] text-[#416209] font-bold text-xs uppercase tracking-wider">
             {t('landing.whyBadge')}
           </span>
@@ -614,7 +707,7 @@ export default function LandingContent({ featuredMandi = null }) {
       {/* 6. FULL-BLEED READY TO GROW BANNER (EDGE-TO-EDGE, NO GAPS)     */}
       {/* ============================================================== */}
       <section ref={bannerRef} className="relative w-full overflow-hidden text-white my-16 sm:my-24">
-        {/* Full-bleed background image with subtle scroll parallax */}
+        {/* Full-bleed background image with scroll parallax */}
         <motion.div
           style={{ y: bannerImgY }}
           className="absolute -inset-y-12 inset-x-0 pointer-events-none will-change-transform"

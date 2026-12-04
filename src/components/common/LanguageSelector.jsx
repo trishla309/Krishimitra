@@ -131,7 +131,7 @@ export default function LanguageSelector({
                   : 'bg-white text-[#1F2A20] font-medium py-1'
               }
             >
-              {lang.native} ({lang.label})
+              {lang.native}
             </option>
           ))}
         </select>
