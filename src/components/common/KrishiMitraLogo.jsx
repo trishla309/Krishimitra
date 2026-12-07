@@ -181,9 +181,9 @@ export function KrishiMitraEmblem({ size = 40, className = '' }) {
 }
 
 const SIZE_MAP = {
-  sm: { icon: 32, text: 'text-lg', gap: 'gap-2' },
-  md: { icon: 40, text: 'text-xl sm:text-2xl', gap: 'gap-2.5' },
-  lg: { icon: 48, text: 'text-2xl sm:text-3xl', gap: 'gap-3' },
+  sm: { icon: 32, text: 'text-[20px]', gap: 'gap-2.5' },
+  md: { icon: 40, text: 'text-[26px]', gap: 'gap-3' },
+  lg: { icon: 48, text: 'text-[30px]', gap: 'gap-3.5' },
 };
 
 export default function KrishiMitraLogo({
@@ -194,11 +194,11 @@ export default function KrishiMitraLogo({
   className = '',
 }) {
   const cfg = typeof size === 'number'
-    ? { icon: size, text: 'text-xl', gap: 'gap-2.5' }
+    ? { icon: size, text: 'text-[26px]', gap: 'gap-3' }
     : SIZE_MAP[size] || SIZE_MAP.md;
 
   if (iconOnly) {
-    return <KrishiMitraEmblem size={cfg.icon} className={className} />;
+    return <KrishiMitraEmblem size={cfg.icon} className={`rounded-xl shadow-sm ${className}`} />;
   }
 
   const isDark = theme === 'dark';
@@ -207,16 +207,17 @@ export default function KrishiMitraLogo({
     <span className={`inline-flex items-center ${cfg.gap} group ${className}`}>
       <KrishiMitraEmblem
         size={cfg.icon}
-        className="group-hover:scale-105 transition-transform"
+        className="rounded-xl shadow-sm group-hover:scale-105 transition-transform"
       />
       <span className="flex flex-col leading-none">
         <span
-          className={`${cfg.text} font-black tracking-tight font-sans ${
-            isDark ? 'text-white' : 'text-[#14532d]'
+          style={{ fontFamily: 'var(--font-outfit), sans-serif' }}
+          className={`${cfg.text} font-extrabold tracking-[-0.03em] leading-none ${
+            isDark ? 'text-white' : 'text-[#112D1C]'
           }`}
         >
           Krishi
-          <span className={isDark ? 'text-[#f5b81d]' : 'text-[#38a148]'}>Mitra</span>
+          <span className={isDark ? 'text-[#f5b81d]' : 'text-[#2E7D32]'}>Mitra</span>
         </span>
         {subtitle && (
           <span

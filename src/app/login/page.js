@@ -250,8 +250,8 @@ export default function LoginPage() {
         />
       </div>
 
-      {/* ================= RIGHT COLUMN: 44% WARM OFF-WHITE LOGIN FORM ================= */}
-      <div className="lg:w-[44%] lg:h-screen relative flex-1 flex flex-col justify-center bg-[#f9f9f6] text-[#1F2A20] px-6 sm:px-8 py-6 overflow-y-auto lg:overflow-hidden">
+      {/* ================= RIGHT COLUMN: 44% HARMONIZED SAGE-CREAM LOGIN PANEL ================= */}
+      <div className="lg:w-[44%] lg:h-screen relative flex-1 flex flex-col justify-center bg-[#f9f9f6] lg:bg-[#F2F4EA] text-[#1F2A20] px-6 sm:px-8 py-6 overflow-y-auto lg:overflow-hidden">
         {/* Desktop Top-Right Language Dropdown */}
         <div className="hidden lg:block absolute top-6 right-8 z-20">
           <LanguageSelector />
@@ -266,17 +266,18 @@ export default function LoginPage() {
           <LanguageSelector />
         </div>
 
-        <div className="max-w-[440px] w-full mx-auto space-y-4">
-          {/* Form Header */}
-          <div className="text-center lg:text-left space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-[#14532d]">
-              {t('auth.hiFarmer') || 'Hi Farmer'}
-            </h1>
-            <p className="text-xs sm:text-sm font-medium text-[#5B6C5D]">
-              {t('auth.welcomeToKm') || 'Welcome to KrishiMitra'}
-            </p>
-          </div>
+        {/* Greeting Header Above Card */}
+        <div className="max-w-[460px] w-full mx-auto mb-6 text-center lg:text-left">
+          <h1 className={`${lora.className} text-3xl lg:text-4xl font-bold tracking-tight text-[#112D1C]`}>
+            {t('auth.hiFarmer') || 'Hi Farmer'}
+          </h1>
+          <p className="mt-1.5 text-[15px] font-medium text-[#112D1C]/65 flex items-center justify-center lg:justify-start gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#B8E93E] shrink-0" aria-hidden="true" />
+            <span>{t('auth.welcomeToKm') || 'Welcome to KrishiMitra'}</span>
+          </p>
+        </div>
 
+        <div className="max-w-[460px] w-full mx-auto space-y-5 lg:bg-white lg:rounded-2xl lg:p-8 lg:shadow-[0_10px_35px_rgba(17,45,28,0.06)] lg:border lg:border-[#112D1C]/[0.06]">
           {/* Server Error Alert */}
           {serverError && (
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 space-y-1 animate-in fade-in duration-200">
@@ -296,12 +297,12 @@ export default function LoginPage() {
           )}
 
           {/* Continue with Google */}
-          <div className="space-y-3.5">
+          <div className="space-y-4">
             <button
               type="button"
               onClick={handleGoogleAuth}
               disabled={isGoogleLoading || isLoading}
-              className="w-full h-10 rounded-lg bg-white border border-gray-300 shadow-sm hover:shadow-md hover:border-gray-400 font-semibold text-sm text-gray-800 transition-all focus:outline-none focus:ring-2 focus:ring-[#245A3A] flex items-center justify-center gap-2.5 cursor-pointer group disabled:opacity-70 disabled:cursor-wait"
+              className="w-full h-12 rounded-xl bg-white border border-gray-200 shadow-xs hover:shadow-md hover:border-gray-300 font-semibold text-sm text-[#112D1C] transition-all focus:outline-none focus:ring-2 focus:ring-[#1B5E3A] flex items-center justify-center gap-2.5 cursor-pointer group disabled:opacity-70 disabled:cursor-wait"
             >
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path
@@ -329,7 +330,7 @@ export default function LoginPage() {
             {/* OR Divider */}
             <div className="relative flex items-center justify-center">
               <div className="border-t border-gray-200 w-full" />
-              <span className="bg-[#f9f9f6] px-3 text-xs font-bold text-[#5B6C5D] uppercase tracking-wider relative">
+              <span className="bg-[#f9f9f6] lg:bg-white px-3 text-xs font-bold text-[#5B6C5D] uppercase tracking-wider relative">
                 {t('common.or') || 'or'}
               </span>
               <div className="border-t border-gray-200 w-full" />
@@ -337,24 +338,24 @@ export default function LoginPage() {
           </div>
 
           {/* Login Form (Mobile Phone + OTP) */}
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
             {/* Mobile Phone Number with +91 & Send OTP */}
             <div className="space-y-1.5">
               <label
                 htmlFor="phone"
-                className="block text-sm font-semibold text-[#1F2A20]"
+                className="block text-sm font-semibold text-[#112D1C]"
               >
                 {t('auth.phoneLabel')} <span className="text-red-700">*</span>
               </label>
               <div
-                className={`flex items-center w-full h-10 rounded-lg border bg-white transition-all focus-within:ring-2 ${
+                className={`flex items-center w-full h-12 rounded-xl border bg-[#F2F4EA] focus-within:bg-white transition-all focus-within:ring-2 ${
                   errors.phone
                     ? 'border-red-500 focus-within:ring-red-400 focus-within:border-red-500'
-                    : 'border-gray-200 focus-within:ring-[#245A3A] focus-within:border-[#245A3A]'
+                    : 'border-transparent focus-within:border-[#1B5E3A] focus-within:ring-[#1B5E3A]/15'
                 }`}
               >
                 <span
-                  className="inline-flex items-center px-3 h-full text-xs font-bold text-[#1F2A20] bg-gray-50 border-r border-gray-200 rounded-l-lg select-none shrink-0"
+                  className="inline-flex items-center px-3.5 h-7 text-xs font-bold text-[#112D1C] border-r border-[#112D1C]/15 select-none shrink-0"
                   aria-hidden="true"
                 >
                   +91
@@ -370,7 +371,7 @@ export default function LoginPage() {
                   onBlur={handleBlur}
                   placeholder={t('auth.phonePlaceholder')}
                   disabled={isLoading}
-                  className="flex-1 min-w-0 h-full px-3 bg-transparent text-[#1F2A20] text-sm placeholder:text-[#5B6C5D]/60 focus:outline-none"
+                  className="flex-1 min-w-0 h-full px-3 bg-transparent text-[#112D1C] text-sm placeholder:text-[#112D1C]/45 focus:outline-none"
                   aria-invalid={errors.phone ? 'true' : 'false'}
                   aria-describedby={errors.phone ? 'phone-error' : undefined}
                 />
@@ -378,7 +379,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleSendOtp}
                   disabled={!isPhoneValid || isLoading || isSendingOtp || (otpSent && resendTimer > 0)}
-                  className="mr-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#245A3A] text-white hover:bg-[#1a442b] disabled:bg-gray-200 disabled:text-gray-500 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#245A3A]"
+                  className="mr-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#112D1C] shadow-xs border border-[#112D1C]/10 hover:bg-[#1B5E3A] hover:text-white disabled:bg-white/60 disabled:text-[#112D1C]/40 disabled:shadow-none disabled:cursor-not-allowed transition-all cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B5E3A]"
                 >
                   {isSendingOtp ? 'Sending...' : t('auth.sendOtp') || 'Send OTP'}
                 </button>
@@ -395,7 +396,7 @@ export default function LoginPage() {
               <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
                 <label
                   htmlFor="otp"
-                  className="block text-sm font-semibold text-[#1F2A20]"
+                  className="block text-sm font-semibold text-[#112D1C]"
                 >
                   {t('auth.otpSentLabel') || 'Enter 6-Digit OTP'} <span className="text-red-700">*</span>
                 </label>
@@ -410,10 +411,10 @@ export default function LoginPage() {
                   onBlur={handleBlur}
                   placeholder={t('auth.otpPlaceholder') || 'Enter 6-digit OTP'}
                   disabled={isLoading}
-                  className={`w-full h-10 px-3.5 rounded-lg border bg-white text-[#1F2A20] text-sm tracking-widest font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-[#5B6C5D]/60 focus:outline-none focus:ring-2 transition-all ${
+                  className={`w-full h-12 px-4 rounded-xl border bg-[#F2F4EA] focus:bg-white text-[#112D1C] text-sm tracking-widest font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-[#112D1C]/45 focus:outline-none focus:ring-2 transition-all ${
                     errors.otp
                       ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-gray-200 focus:ring-[#245A3A] focus:border-[#245A3A]'
+                      : 'border-transparent focus:border-[#1B5E3A] focus:ring-[#1B5E3A]/15'
                   }`}
                   aria-invalid={errors.otp ? 'true' : 'false'}
                   aria-describedby={errors.otp ? 'otp-error' : undefined}
@@ -447,7 +448,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-11 rounded-lg bg-[#245A3A] hover:bg-[#1a442b] active:bg-[#153622] text-white font-semibold text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-[#245A3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
+                className="w-full h-12 rounded-xl bg-[#1B5E3A] hover:bg-[#112D1C] active:bg-[#0D2315] text-white font-semibold text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1B5E3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
               >
                 {isLoading ? (
                   <>
