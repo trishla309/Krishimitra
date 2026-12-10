@@ -155,3 +155,18 @@ export async function requireAdminSession(request = null) {
     session,
   };
 }
+
+/**
+ * Blocks destructive/write mutations for Demo Farmer accounts with a polite 403.
+ */
+export function checkDemoMutationGuard(session) {
+  if (session?.isDemo) {
+    return {
+      blocked: true,
+      status: 403,
+      error:
+        'Demo Farmer mode is read-only. Please sign up for a free account to save or modify your data.',
+    };
+  }
+  return { blocked: false };
+}

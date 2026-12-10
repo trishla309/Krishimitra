@@ -39,6 +39,7 @@ export default function MandiPriceTable({
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState(null);
 
+  // useCallback memoizes fetchPrices; URLSearchParams builds query filters + 20-row pagination
   const fetchPrices = useCallback(async (currentFilters) => {
     setIsLoading(true);
     try {

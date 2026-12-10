@@ -8,6 +8,7 @@ import { SAMPLE_CASES } from '@/data/cropDiseasesKnowledge';
 /**
  * Client-side HTML5 canvas image compressor.
  * Resizes large smartphone camera photos (e.g. 10MB) to max 1200px width/height and 85% JPEG quality.
+ * (Prevents 413 Payload Too Large errors and speeds up Gemini Vision uploads on rural networks.)
  */
 async function compressImageToDataUrl(file, maxDimension = 1200, quality = 0.85) {
   return new Promise((resolve, reject) => {

@@ -1,16 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getCurrentSession } from '@/lib/auth';
 import { getNearbyMandisAndInsights } from '@/services/nearbyMandiService';
+import { sanitizeStringParam } from '@/lib/utils';
 
 export async function GET(request) {
   try {
     const session = await getCurrentSession();
     const { searchParams } = new URL(request.url);
 
-    const commodity = searchParams.get('commodity') || undefined;
-    const state = searchParams.get('state') || undefined;
-    const district = searchParams.get('district') || undefined;
-    const sortBy = searchParams.get('sortBy') || 'relevance';
+    const commodity = sanitizeStringParam(searchParams.get('commodity'), undefined);
+    const state = sanitizeStringParam(searchParams.get('state'), undefined);
+    const district = sanitizeStringParam(searchParams.get('district'), undefined);
+    const sortBy = sanitizeStringParam(searchParams.get('sortBy'), 'relevance');
 
     const data = await getNearbyMandisAndInsights({
       userId: session?.userId || null,

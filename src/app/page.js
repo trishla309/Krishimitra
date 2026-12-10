@@ -2,6 +2,7 @@ import LandingContent from '@/components/home/LandingContent';
 import connectDB from '@/lib/db';
 import MandiPrice from '@/models/MandiPrice';
 
+// ISR (Incremental Static Regeneration): caches the landing page HTML and refreshes it every 300s
 export const revalidate = 300;
 
 async function getFeaturedMandiRate() {
@@ -9,6 +10,7 @@ async function getFeaturedMandiRate() {
     await connectDB();
 
     // Prefer Khanna APMC / Punjab Wheat if available, otherwise any latest Punjab or national record
+    // .lean() returns plain JS objects instead of heavy Mongoose documents so props can be serialized
     let records = await MandiPrice.find({
       market: /khanna/i,
       commodity: /wheat/i,
@@ -72,6 +74,7 @@ async function getFeaturedMandiRate() {
   }
 }
 
+// Server Component: queries MongoDB directly on the server and passes props to Client Component
 export default async function LandingPage() {
   const featuredMandi = await getFeaturedMandiRate();
 

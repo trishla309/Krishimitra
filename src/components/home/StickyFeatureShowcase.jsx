@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 
+// Framer Motion variants: masked upward slide inside an overflow-hidden wrapper
 const maskedLineVariants = {
   hidden: { y: '100%', opacity: 0 },
   visible: {
@@ -25,6 +26,7 @@ export default function StickyFeatureShowcase({
         const isHighlighted = activeIndex === idx;
         const cardDelay = idx * 0.1;
 
+        // delayChildren waits for the card photo to reveal before staggering text lines (staggerChildren)
         const overlayContainerVariants = {
           hidden: {},
           visible: {
@@ -44,7 +46,7 @@ export default function StickyFeatureShowcase({
                 : 'border-[#112D1C]/10 hover:border-[#B8E93E]'
             }`}
           >
-            {/* Step 1: Image Reveal (0s + card stagger) */}
+            {/* Step 1: Image Reveal (whileInView triggers once when 25% of card enters viewport) */}
             <motion.div
               initial={{ opacity: 0, scale: 1.08 }}
               whileInView={{ opacity: 1, scale: 1 }}

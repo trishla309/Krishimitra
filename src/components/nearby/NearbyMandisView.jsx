@@ -7,6 +7,7 @@ import { useTranslation } from '@/i18n/LanguageContext';
 import { speakInLanguage, stopSpeech, localizeCropForSpeech } from '@/lib/speech';
 import { getPreferences } from '@/lib/preferences';
 
+// next/dynamic with ssr: false lazy-loads Leaflet only in the browser (avoids window is not defined on SSR)
 const MandiMap = dynamic(() => import('./MandiMap'), {
   ssr: false,
   loading: () => (

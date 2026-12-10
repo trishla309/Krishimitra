@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentSession } from '@/lib/auth';
+import { getCurrentSession, checkDemoMutationGuard } from '@/lib/auth';
+import { sanitizeStringParam } from '@/lib/utils';
 import connectDB from '@/lib/db';
 import User from '@/models/User';
 import FarmProfile from '@/models/FarmProfile';
@@ -9,7 +10,7 @@ const VALID_LANGUAGES = ['en', 'hi', 'pa'];
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { language } = body;
+    const language = sanitizeStringParam(body?.language, '');
 
     if (!language || !VALID_LANGUAGES.includes(language)) {
       return NextResponse.json(
@@ -21,7 +22,7 @@ export async function POST(request) {
     // Check if user is authenticated
     const session = await getCurrentSession();
 
-    if (session && session.userId) {
+    if (session && session.userId && !checkDemoMutationGuard(session).blocked) {
       await connectDB();
       await Promise.all([
         User.findByIdAndUpdate(session.userId, { preferredLanguage: language }),

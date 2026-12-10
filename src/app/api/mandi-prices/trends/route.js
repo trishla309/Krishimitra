@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { getHistoricalTrends } from '@/services/mandiService';
+import { sanitizeStringParam } from '@/lib/utils';
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const commodity = searchParams.get('commodity') || 'Wheat';
-    const state = searchParams.get('state') || 'Punjab';
-    const district = searchParams.get('district') || undefined;
-    const market = searchParams.get('market') || undefined;
-    const variety = searchParams.get('variety') || undefined;
-    const range = searchParams.get('range') || 'all';
+    const commodity = sanitizeStringParam(searchParams.get('commodity'), 'Wheat');
+    const state = sanitizeStringParam(searchParams.get('state'), 'Punjab');
+    const district = sanitizeStringParam(searchParams.get('district'), undefined);
+    const market = sanitizeStringParam(searchParams.get('market'), undefined);
+    const variety = sanitizeStringParam(searchParams.get('variety'), undefined);
+    const range = sanitizeStringParam(searchParams.get('range'), 'all');
 
     const data = await getHistoricalTrends({
       commodity,

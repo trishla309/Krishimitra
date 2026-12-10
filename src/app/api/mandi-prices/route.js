@@ -1,15 +1,16 @@
 import { NextResponse } from 'next/server';
 import { queryMandiPrices } from '@/services/mandiService';
+import { sanitizeStringParam } from '@/lib/utils';
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
 
-    const commodity = searchParams.get('commodity') || '';
-    const state = searchParams.get('state') || '';
-    const district = searchParams.get('district') || '';
-    const market = searchParams.get('market') || '';
-    const date = searchParams.get('date') || '';
+    const commodity = sanitizeStringParam(searchParams.get('commodity'), '');
+    const state = sanitizeStringParam(searchParams.get('state'), '');
+    const district = sanitizeStringParam(searchParams.get('district'), '');
+    const market = sanitizeStringParam(searchParams.get('market'), '');
+    const date = sanitizeStringParam(searchParams.get('date'), '');
     const page = parseInt(searchParams.get('page') || '1', 10);
     const limit = parseInt(searchParams.get('limit') || '20', 10);
 

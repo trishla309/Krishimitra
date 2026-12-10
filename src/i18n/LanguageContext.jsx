@@ -16,6 +16,7 @@ export const SUPPORTED_LANGUAGES = [
 
 const DEFAULT_LANGUAGE = 'en';
 
+// React Context API: creates a global shared store for multilingual translations (en/hi/pa)
 const LanguageContext = createContext({
   language: DEFAULT_LANGUAGE,
   setLanguage: () => {},
@@ -68,13 +69,14 @@ export function LanguageProvider({ children, initialLocale = DEFAULT_LANGUAGE })
     } catch {}
   }, []);
 
+  // useCallback memoizes setLanguage so child components don't re-render unnecessarily
   const setLanguage = useCallback((newLang) => {
     if (!['en', 'hi', 'pa'].includes(newLang)) return;
 
     // 1. Update React state immediately
     setLanguageState(newLang);
 
-    // 2. Persist in localStorage
+    // 2. Persist in localStorage (client-side) and cookie (read by RootLayout on server)
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem('km_language', newLang);

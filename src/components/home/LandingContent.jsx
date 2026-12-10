@@ -133,6 +133,7 @@ export default function LandingContent({ featuredMandi = null }) {
   const achievementsRef = useRef(null);
   const benefitsRef = useRef(null);
 
+  // useScroll tracks page scroll progress (0 to 1); useSpring smooths it for the top progress bar
   const { scrollYProgress } = useScroll();
   const progressScaleX = useSpring(scrollYProgress, {
     stiffness: 180,
@@ -140,6 +141,7 @@ export default function LandingContent({ featuredMandi = null }) {
     restDelta: 0.001,
   });
 
+  // useTransform maps hero scroll progress to GPU-composited parallax (y) and camera zoom (scale)
   const { scrollYProgress: heroScroll } = useScroll({
     target: heroRef,
     offset: ['start start', 'end start'],
@@ -822,7 +824,8 @@ export default function LandingContent({ featuredMandi = null }) {
                           ▼
                         </motion.span>
                       </button>
-                      <AnimatePresence initial={false}>
+                      {/* AnimatePresence animates height/opacity smoothly when accordion items mount/unmount */}
+                <AnimatePresence initial={false}>
                         {isOpen && (
                           <motion.div
                             initial={{ height: 0, opacity: 0 }}

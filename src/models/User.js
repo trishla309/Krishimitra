@@ -27,7 +27,11 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: [
         function () {
-          return this.authProvider !== 'google' && this.authProvider !== 'firebase';
+          return (
+            this.authProvider !== 'google' &&
+            this.authProvider !== 'firebase' &&
+            this.authProvider !== 'demo'
+          );
         },
         'Mobile number is required',
       ],
@@ -49,7 +53,7 @@ const UserSchema = new mongoose.Schema(
     },
     authProvider: {
       type: String,
-      enum: ['credentials', 'google', 'phone', 'firebase'],
+      enum: ['credentials', 'google', 'phone', 'firebase', 'demo'],
       default: 'credentials',
     },
     googleId: {
@@ -76,6 +80,10 @@ const UserSchema = new mongoose.Schema(
       enum: ['farmer', 'admin'],
       default: 'farmer',
       index: true,
+    },
+    isDemo: {
+      type: Boolean,
+      default: false,
     },
   },
   {

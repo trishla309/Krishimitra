@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getPredictionForCropMarket } from '@/services/predictionService';
+import { sanitizeStringParam } from '@/lib/utils';
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const commodity = searchParams.get('commodity');
-    const market = searchParams.get('market') || undefined;
+    const commodity = sanitizeStringParam(searchParams.get('commodity'), '');
+    const market = sanitizeStringParam(searchParams.get('market'), undefined);
 
     if (!commodity) {
       return NextResponse.json(

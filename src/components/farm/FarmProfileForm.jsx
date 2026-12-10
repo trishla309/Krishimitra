@@ -25,6 +25,7 @@ export default function FarmProfileForm({ initialProfile }) {
       : '',
   });
 
+  // Controlled form state initialized from Server Component prop (initialProfile)
   const [formData, setFormData] = useState(() => getSnapshot(initialProfile));
   const [savedSnapshot, setSavedSnapshot] = useState(() => getSnapshot(initialProfile));
   const [isExisting, setIsExisting] = useState(Boolean(initialProfile));
@@ -34,7 +35,7 @@ export default function FarmProfileForm({ initialProfile }) {
   const [successMessage, setSuccessMessage] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
 
-  // Compute whether user made any unsaved edits
+  // useMemo caches isDirty so we only recompute when formData or savedSnapshot changes
   const isDirty = useMemo(() => {
     if (!isExisting) {
       return Boolean(

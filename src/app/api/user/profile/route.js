@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentSession } from '@/lib/auth';
+import { getCurrentSession, checkDemoMutationGuard } from '@/lib/auth';
+import { sanitizeStringParam } from '@/lib/utils';
 import connectDB from '@/lib/db';
 import User from '@/models/User';
 
@@ -13,10 +14,20 @@ export async function POST(request) {
       );
     }
 
-    const body = await request.json();
-    const { fullName, phone, email } = body;
+    const demoGuard = checkDemoMutationGuard(session);
+    if (demoGuard.blocked) {
+      return NextResponse.json(
+        { error: demoGuard.error, isDemoBlocked: true },
+        { status: demoGuard.status }
+      );
+    }
 
-    if (!fullName || typeof fullName !== 'string' || !fullName.trim()) {
+    const body = await request.json();
+    const fullName = sanitizeStringParam(body?.fullName, '');
+    const phone = sanitizeStringParam(body?.phone, '');
+    const email = sanitizeStringParam(body?.email, '');
+
+    if (!fullName) {
       return NextResponse.json(
         { error: 'Full Name is required.' },
         { status: 400 }
@@ -24,14 +35,14 @@ export async function POST(request) {
     }
 
     const updateFields = {
-      fullName: fullName.trim(),
+      fullName,
     };
 
-    if (typeof phone === 'string' && phone.trim()) {
-      updateFields.phone = phone.trim();
+    if (phone) {
+      updateFields.phone = phone;
     }
-    if (typeof email === 'string' && email.trim()) {
-      updateFields.email = email.trim().toLowerCase();
+    if (email) {
+      updateFields.email = email.toLowerCase();
     }
 
     await connectDB();

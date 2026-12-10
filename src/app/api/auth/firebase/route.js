@@ -121,6 +121,7 @@ export async function POST(request) {
     const token = await signToken({
       userId: user._id.toString(),
       role: user.role || 'farmer',
+      isDemo: Boolean(user.isDemo),
     });
     await setSessionCookie(token);
 

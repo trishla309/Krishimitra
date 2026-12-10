@@ -1,5 +1,7 @@
+/* Tailwind CSS v4 entry directive (replaces @tailwind base/components/utilities) */
 @import "tailwindcss";
 
+/* @theme defines design tokens (custom colors) usable directly as Tailwind utility classes */
 @theme {
   --color-deep-green: #245A3A;
   --color-deep-green-dark: #1a442b;
@@ -16,6 +18,7 @@
   --color-border-subtle: #E0DDD0;
 }
 
+/* :root CSS custom properties for global page background and text color */
 :root {
   --background: #F4F3E8;
   --foreground: #1F2A20;
@@ -65,7 +68,7 @@ nextjs-portal,
   pointer-events: none !important;
 }
 
-/* Atmospheric Animations for Landing Page */
+/* Atmospheric Animations for Landing Page (GPU-composited translateX/translateY keyframes) */
 @keyframes marquee {
   0% {
     transform: translateX(0%);

@@ -1,5 +1,6 @@
 import { getCurrentSession } from '../../../../lib/auth.js';
 import { checkRateLimit, rateLimitExceededResponse } from '../../../../lib/rateLimit.js';
+import { sanitizeStringParam, validateDataUrlImage } from '../../../../lib/utils.js';
 
 export async function POST(request) {
   try {
@@ -14,18 +15,21 @@ export async function POST(request) {
     const rate = await checkRateLimit({
       request,
       keyPrefix: 'crop-doctor-chat',
-      limit: 30,
-      windowMs: 60 * 60 * 1000,
-      userId: session.userId,
+      limit: 15,
+      windowMs: 15 * 60 * 1000,
     });
     if (!rate.allowed) {
       return rateLimitExceededResponse(rate);
     }
 
     const body = await request.json();
-    const { question, diagnosis, history = [], language = 'en', image = null } = body;
+    const question = sanitizeStringParam(body?.question, '');
+    const diagnosis = body?.diagnosis || null;
+    const history = Array.isArray(body?.history) ? body.history : [];
+    const language = sanitizeStringParam(body?.language, 'en');
+    const image = body?.image || null;
 
-    if (!question || !question.trim()) {
+    if (!question) {
       return Response.json(
         { error: 'Please provide a question to ask the AI Doctor.' },
         { status: 400 }
@@ -65,14 +69,16 @@ Rules:
         // Format history for Gemini contents
         const userParts = [{ text: `${systemPrompt}\n\nFarmer says: ${question}` }];
 
-        // Attach image to multimodal call if available
-        if (image && image.startsWith('data:image')) {
-          const base64Data = image.split(',')[1];
-          const mimeType = image.split(';')[0].replace('data:', '') || 'image/jpeg';
+        // Attach image to multimodal call if available and valid (JPEG/PNG/WEBP < 4MB)
+        if (image) {
+          const imgCheck = validateDataUrlImage(image);
+          if (!imgCheck.valid) {
+            return Response.json({ error: imgCheck.error }, { status: imgCheck.status });
+          }
           userParts.push({
             inline_data: {
-              mime_type: mimeType,
-              data: base64Data,
+              mime_type: imgCheck.mimeType,
+              data: imgCheck.base64Data,
             },
           });
         }

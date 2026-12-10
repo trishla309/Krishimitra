@@ -1,5 +1,6 @@
 import { getCurrentSession } from '../../../../lib/auth.js';
 import { checkRateLimit, rateLimitExceededResponse } from '../../../../lib/rateLimit.js';
+import { sanitizeStringParam, validateDataUrlImage } from '../../../../lib/utils.js';
 import connectDB from '../../../../lib/db.js';
 import CropDiagnosis from '../../../../models/CropDiagnosis.js';
 import { CROP_DISEASES_DB, SAMPLE_CASES } from '../../../../data/cropDiseasesKnowledge.js';
@@ -14,29 +15,27 @@ export async function POST(request) {
       );
     }
 
+    // IP-based rate limit: max 15 requests per 15 minutes per IP
     const rate = await checkRateLimit({
       request,
       keyPrefix: 'crop-doctor-analyze',
       limit: 15,
-      windowMs: 60 * 60 * 1000,
-      userId: session.userId,
+      windowMs: 15 * 60 * 1000,
     });
     if (!rate.allowed) {
       return rateLimitExceededResponse(rate);
     }
 
     const body = await request.json();
-    const {
-      image,
-      crop = 'Auto',
-      plantPart = 'Leaf',
-      region = 'Punjab',
-      sampleId = null,
-      cropStage = 'Growing / Vegetative',
-      spreadPattern = 'Few plants / Isolated',
-      recentWeather = 'Normal / Dry',
-      language = 'en',
-    } = body;
+    const image = body?.image || null;
+    const crop = sanitizeStringParam(body?.crop, 'Auto');
+    const plantPart = sanitizeStringParam(body?.plantPart, 'Leaf');
+    const region = sanitizeStringParam(body?.region, 'Punjab');
+    const sampleId = sanitizeStringParam(body?.sampleId, '');
+    const cropStage = sanitizeStringParam(body?.cropStage, 'Growing / Vegetative');
+    const spreadPattern = sanitizeStringParam(body?.spreadPattern, 'Few plants / Isolated');
+    const recentWeather = sanitizeStringParam(body?.recentWeather, 'Normal / Dry');
+    const language = sanitizeStringParam(body?.language, 'en');
 
     if (!image && !sampleId) {
       return Response.json(
@@ -114,32 +113,34 @@ export async function POST(request) {
         escalationAdvisory: null,
       };
 
-      // Persist to MongoDB
-      try {
-        await CropDiagnosis.create({
-          user: session.userId,
-          crop: diagnosisPayload.crop,
-          plantPart,
-          region,
-          cropStage,
-          spreadPattern,
-          recentWeather,
-          category,
-          diseaseName: diagnosisPayload.diseaseName,
-          scientificName: diagnosisPayload.scientificName,
-          confidenceScore,
-          confidenceTier: 'CONFIRMED',
-          severity: diagnosisPayload.severity,
-          visualSymptoms: diagnosisPayload.visualSymptoms,
-          immediateChemicalAction: diagnosisPayload.immediateChemicalAction,
-          organicRemedy: diagnosisPayload.organicRemedy,
-          culturalPrevention: diagnosisPayload.culturalPrevention,
-          differentials: [],
-          phiWarning,
-          source: 'KrishiMitra Verified Reference Library (PAU / ICAR)',
-        });
-      } catch (dbErr) {
-        console.warn('Could not persist sample diagnosis:', dbErr.message);
+      // Persist to MongoDB (skip for shared Demo Farmer account to prevent history pollution)
+      if (!session.isDemo) {
+        try {
+          await CropDiagnosis.create({
+            user: session.userId,
+            crop: diagnosisPayload.crop,
+            plantPart,
+            region,
+            cropStage,
+            spreadPattern,
+            recentWeather,
+            category,
+            diseaseName: diagnosisPayload.diseaseName,
+            scientificName: diagnosisPayload.scientificName,
+            confidenceScore,
+            confidenceTier: 'CONFIRMED',
+            severity: diagnosisPayload.severity,
+            visualSymptoms: diagnosisPayload.visualSymptoms,
+            immediateChemicalAction: diagnosisPayload.immediateChemicalAction,
+            organicRemedy: diagnosisPayload.organicRemedy,
+            culturalPrevention: diagnosisPayload.culturalPrevention,
+            differentials: [],
+            phiWarning,
+            source: 'KrishiMitra Verified Reference Library (PAU / ICAR)',
+          });
+        } catch (dbErr) {
+          console.warn('Could not persist sample diagnosis:', dbErr.message);
+        }
       }
 
       return Response.json({
@@ -163,15 +164,15 @@ export async function POST(request) {
       );
     }
 
-    if (!image || !image.startsWith('data:image')) {
+    const imgCheck = validateDataUrlImage(image);
+    if (!imgCheck.valid) {
       return Response.json(
-        { error: 'Invalid image format. Please upload a clear JPG, PNG, or WEBP image.' },
-        { status: 400 }
+        { error: imgCheck.error },
+        { status: imgCheck.status }
       );
     }
 
-    const base64Data = image.split(',')[1];
-    const mimeType = image.split(';')[0].replace('data:', '') || 'image/jpeg';
+    const { base64Data, mimeType } = imgCheck;
 
     const langDirective =
       language === 'hi'
@@ -398,34 +399,36 @@ Return strictly a single JSON object matching this schema:
     };
 
     // ------------------------------------------------------------------------
-    // PERSIST DIAGNOSIS RECORD TO MONGODB
+    // PERSIST DIAGNOSIS RECORD TO MONGODB (skip for shared Demo Farmer account)
     // ------------------------------------------------------------------------
-    try {
-      await CropDiagnosis.create({
-        user: session.userId,
-        crop: finalResult.crop,
-        plantPart,
-        region,
-        cropStage,
-        spreadPattern,
-        recentWeather,
-        category: finalResult.category,
-        diseaseName: finalResult.diseaseName,
-        scientificName: finalResult.scientificName,
-        confidenceScore: finalResult.confidenceScore,
-        confidenceTier: finalResult.confidenceTier,
-        severity: finalResult.severity,
-        visualSymptoms: finalResult.visualSymptoms,
-        immediateChemicalAction: finalResult.immediateChemicalAction,
-        organicRemedy: finalResult.organicRemedy,
-        culturalPrevention: finalResult.culturalPrevention,
-        differentials: finalResult.differentials,
-        phiWarning: finalResult.phiWarning,
-        escalationAdvisory: finalResult.escalationAdvisory,
-        source: 'Gemini Multimodal Vision AI',
-      });
-    } catch (saveErr) {
-      console.warn('Failed to save diagnosis record to MongoDB:', saveErr.message);
+    if (!session.isDemo) {
+      try {
+        await CropDiagnosis.create({
+          user: session.userId,
+          crop: finalResult.crop,
+          plantPart,
+          region,
+          cropStage,
+          spreadPattern,
+          recentWeather,
+          category: finalResult.category,
+          diseaseName: finalResult.diseaseName,
+          scientificName: finalResult.scientificName,
+          confidenceScore: finalResult.confidenceScore,
+          confidenceTier: finalResult.confidenceTier,
+          severity: finalResult.severity,
+          visualSymptoms: finalResult.visualSymptoms,
+          immediateChemicalAction: finalResult.immediateChemicalAction,
+          organicRemedy: finalResult.organicRemedy,
+          culturalPrevention: finalResult.culturalPrevention,
+          differentials: finalResult.differentials,
+          phiWarning: finalResult.phiWarning,
+          escalationAdvisory: finalResult.escalationAdvisory,
+          source: 'Gemini Multimodal Vision AI',
+        });
+      } catch (saveErr) {
+        console.warn('Failed to save diagnosis record to MongoDB:', saveErr.message);
+      }
     }
 
     return Response.json({

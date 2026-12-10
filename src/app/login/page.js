@@ -1,14 +1,11 @@
+// 'use client' marks this as a Client Component so it can use React hooks, Firebase popup, and browser events
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Lora } from 'next/font/google';
-import {
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  signInWithPopup,
-} from 'firebase/auth';
+import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '@/lib/firebase';
 import { syncFirebaseSession, getFirebaseAuthErrorMessage } from '@/lib/firebaseAuthHelpers';
 import { useTranslation } from '@/i18n/LanguageContext';
@@ -21,42 +18,9 @@ export default function LoginPage() {
   const router = useRouter();
   const { t, language } = useTranslation();
 
-  const [formData, setFormData] = useState({
-    phone: '',
-    otp: '',
-  });
-
-  const [otpSent, setOtpSent] = useState(false);
-  const [confirmationResult, setConfirmationResult] = useState(null);
-  const [resendTimer, setResendTimer] = useState(0);
-  const [errors, setErrors] = useState({});
-  const [touched, setTouched] = useState({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [isDemoLoading, setIsDemoLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [serverError, setServerError] = useState(null);
-  const [otpSuccessNotice, setOtpSuccessNotice] = useState(null);
-
-  const recaptchaRef = useRef(null);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    if (!recaptchaRef.current) {
-      recaptchaRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-        size: 'invisible',
-      });
-    }
-    return () => {
-      if (recaptchaRef.current) {
-        try {
-          recaptchaRef.current.clear();
-        } catch {
-          // Ignore cleanup errors on unmount
-        }
-        recaptchaRef.current = null;
-      }
-    };
-  }, []);
 
   // Check for OAuth error parameter in URL
   useEffect(() => {
@@ -71,79 +35,18 @@ export default function LoginPage() {
     }
   }, [t]);
 
-  useEffect(() => {
-    if (resendTimer <= 0) return;
-    const timer = setInterval(() => {
-      setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [resendTimer]);
-
-  const cleanPhoneDigits = formData.phone.replace(/\D/g, '');
-  const isPhoneValid = cleanPhoneDigits.length === 10;
-
-  const validateField = (name, value) => {
-    let error = '';
-    if (name === 'phone') {
-      const cleanPhone = String(value || '').replace(/\D/g, '');
-      if (!cleanPhone) {
-        error = t('auth.validation.phoneRequired');
-      } else if (cleanPhone.length !== 10) {
-        error = t('auth.validation.phoneValid');
-      }
-    }
-
-    if (name === 'otp') {
-      const cleanOtp = String(value || '').replace(/\D/g, '');
-      if (!cleanOtp || cleanOtp.length !== 6) {
-        error = t('auth.otpRequired') || 'Please enter the 6-digit OTP.';
-      }
-    }
-
-    return error;
-  };
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    let val = value;
-    if (name === 'phone') {
-      val = value.replace(/\D/g, '').slice(0, 10);
-    } else if (name === 'otp') {
-      val = value.replace(/\D/g, '').slice(0, 6);
-    }
-
-    setFormData((prev) => ({ ...prev, [name]: val }));
-    setServerError(null);
-    setOtpSuccessNotice(null);
-
-    if (touched[name]) {
-      setErrors((prev) => ({
-        ...prev,
-        [name]: validateField(name, val),
-      }));
-    }
-  };
-
-  const handleBlur = (e) => {
-    const { name, value } = e.target;
-    setTouched((prev) => ({ ...prev, [name]: true }));
-    setErrors((prev) => ({
-      ...prev,
-      [name]: validateField(name, value),
-    }));
-  };
-
   const handleGoogleAuth = async () => {
     setServerError(null);
-    setOtpSuccessNotice(null);
     setIsGoogleLoading(true);
     try {
+      // signInWithPopup opens Google OAuth via Firebase Client SDK and returns a user credential
       const result = await signInWithPopup(auth, googleProvider);
+      // Exchanges Firebase ID token for our backend HTTP-only JWT session cookie
       await syncFirebaseSession(result.user, {
         preferredLanguage: language,
       });
       router.push('/dashboard');
-      router.refresh();
+      router.refresh(); // Re-fetches Server Components so the new session cookie takes effect immediately
     } catch (err) {
       setServerError(getFirebaseAuthErrorMessage(err));
     } finally {
@@ -151,77 +54,20 @@ export default function LoginPage() {
     }
   };
 
-  const handleSendOtp = async () => {
-    if (!isPhoneValid) {
-      setTouched((prev) => ({ ...prev, phone: true }));
-      setErrors((prev) => ({
-        ...prev,
-        phone: validateField('phone', formData.phone),
-      }));
-      return;
-    }
-
+  const handleDemoLogin = async () => {
     setServerError(null);
-    setOtpSuccessNotice(null);
-    setIsSendingOtp(true);
-
+    setIsDemoLoading(true);
     try {
-      if (!recaptchaRef.current) {
-        recaptchaRef.current = new RecaptchaVerifier(auth, 'recaptcha-container', {
-          size: 'invisible',
-        });
+      const res = await fetch('/api/auth/demo', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Could not enter Demo Portal. Please try again.');
       }
-      const result = await signInWithPhoneNumber(
-        auth,
-        `+91${cleanPhoneDigits}`,
-        recaptchaRef.current
-      );
-      setConfirmationResult(result);
-      setOtpSent(true);
-      setResendTimer(30);
+      router.push('/dashboard');
+      router.refresh();
     } catch (err) {
-      setServerError(getFirebaseAuthErrorMessage(err));
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const phoneError = validateField('phone', formData.phone);
-    const otpError = otpSent ? validateField('otp', formData.otp) : '';
-
-    const validationErrors = {};
-    if (phoneError) validationErrors.phone = phoneError;
-    if (!otpSent && isPhoneValid) {
-      validationErrors.phone = t('auth.otpSendFirst') || 'Please tap Send OTP to receive your 6-digit code.';
-    }
-    if (otpError) validationErrors.otp = otpError;
-
-    setErrors(validationErrors);
-    setTouched({ phone: true, otp: otpSent });
-
-    if (Object.keys(validationErrors).length === 0) {
-      if (!confirmationResult) {
-        setServerError(t('auth.otpSendFirst') || 'Please tap Send OTP to receive your 6-digit code.');
-        return;
-      }
-
-      setIsLoading(true);
-      setServerError(null);
-      try {
-        const userCredential = await confirmationResult.confirm(formData.otp);
-        await syncFirebaseSession(userCredential.user, {
-          preferredLanguage: language,
-        });
-        router.push('/dashboard');
-        router.refresh();
-      } catch (err) {
-        setServerError(getFirebaseAuthErrorMessage(err));
-      } finally {
-        setIsLoading(false);
-      }
+      setServerError(err.message || 'Could not enter Demo Portal. Please try again.');
+      setIsDemoLoading(false);
     }
   };
 
@@ -287,21 +133,12 @@ export default function LoginPage() {
             </div>
           )}
 
-          {/* Mock OTP Verified Notice */}
-          {otpSuccessNotice && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 animate-in fade-in duration-200">
-              <div className="flex items-center gap-2 font-semibold text-xs sm:text-sm">
-                <span>✓</span> {otpSuccessNotice}
-              </div>
-            </div>
-          )}
-
           {/* Continue with Google */}
           <div className="space-y-4">
             <button
               type="button"
               onClick={handleGoogleAuth}
-              disabled={isGoogleLoading || isLoading}
+              disabled={isGoogleLoading || isDemoLoading}
               className="w-full h-12 rounded-xl bg-white border border-gray-200 shadow-xs hover:shadow-md hover:border-gray-300 font-semibold text-sm text-[#112D1C] transition-all focus:outline-none focus:ring-2 focus:ring-[#1B5E3A] flex items-center justify-center gap-2.5 cursor-pointer group disabled:opacity-70 disabled:cursor-wait"
             >
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
@@ -322,7 +159,7 @@ export default function LoginPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              <span className="group-hover:text-[#245A3A] transition-colors">
+              <span className="group-hover:text-[#1B5E3A] transition-colors">
                 {t('auth.continueWithGoogle') || 'Continue with Google'}
               </span>
             </button>
@@ -335,151 +172,43 @@ export default function LoginPage() {
               </span>
               <div className="border-t border-gray-200 w-full" />
             </div>
-          </div>
 
-          {/* Login Form (Mobile Phone + OTP) */}
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            {/* Mobile Phone Number with +91 & Send OTP */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="phone"
-                className="block text-sm font-semibold text-[#112D1C]"
-              >
-                {t('auth.phoneLabel')} <span className="text-red-700">*</span>
-              </label>
-              <div
-                className={`flex items-center w-full h-12 rounded-xl border bg-[#F2F4EA] focus-within:bg-white transition-all focus-within:ring-2 ${
-                  errors.phone
-                    ? 'border-red-500 focus-within:ring-red-400 focus-within:border-red-500'
-                    : 'border-transparent focus-within:border-[#1B5E3A] focus-within:ring-[#1B5E3A]/15'
-                }`}
-              >
-                <span
-                  className="inline-flex items-center px-3.5 h-7 text-xs font-bold text-[#112D1C] border-r border-[#112D1C]/15 select-none shrink-0"
-                  aria-hidden="true"
-                >
-                  +91
-                </span>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder={t('auth.phonePlaceholder')}
-                  disabled={isLoading}
-                  className="flex-1 min-w-0 h-full px-3 bg-transparent text-[#112D1C] text-sm placeholder:text-[#112D1C]/45 focus:outline-none"
-                  aria-invalid={errors.phone ? 'true' : 'false'}
-                  aria-describedby={errors.phone ? 'phone-error' : undefined}
-                />
-                <button
-                  type="button"
-                  onClick={handleSendOtp}
-                  disabled={!isPhoneValid || isLoading || isSendingOtp || (otpSent && resendTimer > 0)}
-                  className="mr-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-[#112D1C] shadow-xs border border-[#112D1C]/10 hover:bg-[#1B5E3A] hover:text-white disabled:bg-white/60 disabled:text-[#112D1C]/40 disabled:shadow-none disabled:cursor-not-allowed transition-all cursor-pointer shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B5E3A]"
-                >
-                  {isSendingOtp ? 'Sending...' : t('auth.sendOtp') || 'Send OTP'}
-                </button>
-              </div>
-              {errors.phone && (
-                <p id="phone-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                  <span>⚠️</span> {errors.phone}
-                </p>
+            {/* Instant Demo Farmer Account Button */}
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={isDemoLoading || isGoogleLoading}
+              className="w-full h-12 rounded-xl bg-[#1B5E3A] hover:bg-[#14472C] active:bg-[#0D2315] text-white font-semibold text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1B5E3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
+            >
+              {isDemoLoading ? (
+                <>
+                  <svg
+                    className="animate-spin w-5 h-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8v8H4z"
+                    ></path>
+                  </svg>
+                  <span>Entering Demo Portal...</span>
+                </>
+              ) : (
+                <span>Try Instant Demo Farmer Account →</span>
               )}
-            </div>
-
-            {/* Smoothly Revealed 6-Digit OTP Box */}
-            {(otpSent || confirmationResult) && (
-              <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
-                <label
-                  htmlFor="otp"
-                  className="block text-sm font-semibold text-[#112D1C]"
-                >
-                  {t('auth.otpSentLabel') || 'Enter 6-Digit OTP'} <span className="text-red-700">*</span>
-                </label>
-                <input
-                  id="otp"
-                  name="otp"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={formData.otp}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  placeholder={t('auth.otpPlaceholder') || 'Enter 6-digit OTP'}
-                  disabled={isLoading}
-                  className={`w-full h-12 px-4 rounded-xl border bg-[#F2F4EA] focus:bg-white text-[#112D1C] text-sm tracking-widest font-mono placeholder:tracking-normal placeholder:font-sans placeholder:text-[#112D1C]/45 focus:outline-none focus:ring-2 transition-all ${
-                    errors.otp
-                      ? 'border-red-500 focus:ring-red-400 focus:border-red-500'
-                      : 'border-transparent focus:border-[#1B5E3A] focus:ring-[#1B5E3A]/15'
-                  }`}
-                  aria-invalid={errors.otp ? 'true' : 'false'}
-                  aria-describedby={errors.otp ? 'otp-error' : undefined}
-                />
-                <div className="flex items-center justify-between text-xs text-[#5B6C5D]">
-                  {resendTimer > 0 ? (
-                    <span>
-                      {t('auth.resendOtpIn', { seconds: resendTimer }) ||
-                        `Resend OTP in ${resendTimer}s`}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handleSendOtp}
-                      className="font-semibold text-[#245A3A] hover:underline cursor-pointer"
-                    >
-                      {t('auth.resendOtp') || 'Resend OTP'}
-                    </button>
-                  )}
-                </div>
-                {errors.otp && (
-                  <p id="otp-error" className="text-xs text-red-700 font-medium flex items-center gap-1 pt-0.5">
-                    <span>⚠️</span> {errors.otp}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Submit Button */}
-            <div className="pt-1">
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full h-12 rounded-xl bg-[#1B5E3A] hover:bg-[#112D1C] active:bg-[#0D2315] text-white font-semibold text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-[#1B5E3A] focus:ring-offset-2 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-wait cursor-pointer"
-              >
-                {isLoading ? (
-                  <>
-                    <svg
-                      className="animate-spin w-5 h-5 text-white"
-                      xmlns="http://www.w3.org/2000/svg"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                    >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                      ></circle>
-                      <path
-                        className="opacity-75"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v8H4z"
-                      ></path>
-                    </svg>
-                    <span>{t('auth.signingIn')}</span>
-                  </>
-                ) : (
-                  <span>{t('auth.signInBtn')}</span>
-                )}
-              </button>
-            </div>
-          </form>
+            </button>
+          </div>
 
           {/* Footer Link to Sign Up */}
           <div className="pt-4 border-t border-[#E0DDD0] text-center">
@@ -487,7 +216,7 @@ export default function LoginPage() {
               {t('auth.noAccount')}{' '}
               <Link
                 href="/signup"
-                className="font-semibold text-[#245A3A] hover:text-[#1a442b] underline decoration-[#D9A441] underline-offset-4 decoration-2"
+                className="font-semibold text-[#1B5E3A] hover:text-[#14472C] underline decoration-[#D9A441] underline-offset-4 decoration-2"
               >
                 {t('auth.signupLink')}
               </Link>
@@ -495,7 +224,6 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
-      <div id="recaptcha-container" />
     </div>
   );
 }

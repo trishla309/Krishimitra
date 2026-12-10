@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { compareMandis } from '@/services/mandiService';
+import { sanitizeStringParam } from '@/lib/utils';
 
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
-    const commodity = searchParams.get('commodity');
-    const marketsParam = searchParams.get('markets');
-    const date = searchParams.get('date') || undefined;
+    const commodity = sanitizeStringParam(searchParams.get('commodity'), '');
+    const marketsParam = sanitizeStringParam(searchParams.get('markets'), '');
+    const date = sanitizeStringParam(searchParams.get('date'), undefined);
 
     if (!commodity) {
       return NextResponse.json(

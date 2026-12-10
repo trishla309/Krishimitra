@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCurrentSession } from '@/lib/auth';
+import { getCurrentSession, checkDemoMutationGuard } from '@/lib/auth';
+import { sanitizeStringParam } from '@/lib/utils';
 import connectDB from '@/lib/db';
 import FarmProfile from '@/models/FarmProfile';
 import { invalidateCache } from '@/lib/cache';
@@ -37,28 +38,34 @@ export async function POST(request) {
       );
     }
 
+    const demoGuard = checkDemoMutationGuard(session);
+    if (demoGuard.blocked) {
+      return NextResponse.json(
+        { error: demoGuard.error, isDemoBlocked: true },
+        { status: demoGuard.status }
+      );
+    }
+
     const body = await request.json();
-    const {
-      state,
-      district,
-      village,
-      farmArea,
-      farmAreaUnit,
-      soilType,
-      irrigationSource,
-      farmingSeason,
-      currentCrops,
-    } = body;
+    const state = sanitizeStringParam(body?.state, '');
+    const district = sanitizeStringParam(body?.district, '');
+    const village = sanitizeStringParam(body?.village, '');
+    const farmArea = body?.farmArea;
+    const farmAreaUnit = sanitizeStringParam(body?.farmAreaUnit, 'acre');
+    const soilType = sanitizeStringParam(body?.soilType, 'Alluvial');
+    const irrigationSource = sanitizeStringParam(body?.irrigationSource, 'Borewell / Tube well');
+    const farmingSeason = sanitizeStringParam(body?.farmingSeason, 'Kharif (Monsoon)');
+    const currentCrops = body?.currentCrops;
 
     // Server-side validations
-    if (!state || typeof state !== 'string' || !state.trim()) {
+    if (!state) {
       return NextResponse.json(
         { error: 'State is required.' },
         { status: 400 }
       );
     }
 
-    if (!district || typeof district !== 'string' || !district.trim()) {
+    if (!district) {
       return NextResponse.json(
         { error: 'District is required.' },
         { status: 400 }
